@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Synthetic launcher tests; never use personal logs, accounts, or services."""
+
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+import plistlib
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from check_output import empty_counts, load_claude_archive
+
+loader = importlib.machinery.SourceFileLoader(
+    "token_stats_launcher", str(Path(__file__).with_name("token-stats")),
+)
+spec = importlib.util.spec_from_loader(loader.name, loader)
+launcher = importlib.util.module_from_spec(spec)
+loader.exec_module(launcher)
+
+
+def row(day, tokens):
+    return {"date": day, "model": "claude-opus-4-6", **empty_counts(),
+            "input": tokens, "total": tokens}
+
+
+def stats(rows):
+    counts = {**empty_counts(), "input": sum(r["total"] for r in rows),
+              "total": sum(r["total"] for r in rows)}
+    return {"daily": [{"agent": "claude", **r} for r in rows], "totals": {
+        "agents": [{"agent": "claude", **counts}],
+        "models": [{"model": "claude-opus-4-6", **counts}], "grand": counts,
+    }}
+
+
+class LauncherTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.site = self.root / "site"
+        self.home = self.root / "home"
+        self.site.mkdir()
+        self.logs = self.home / ".claude/projects"
+        self.logs.mkdir(parents=True)
+        (self.site / "token-stats").touch()
+
+    def write_json(self, name, data):
+        (self.site / name).write_text(json.dumps(data), encoding="utf-8")
+
+    def fresh(self, day, tokens):
+        record = {"type": "assistant", "timestamp": day + "T12:00:00Z",
+                  "message": {"role": "assistant", "id": day,
+                              "model": "claude-opus-4-6",
+                              "usage": {"input_tokens": tokens}}}
+        (self.logs / (day + ".jsonl")).write_text(json.dumps(record) + "\n", encoding="utf-8")
+
+    def test_archive_retains_both_snapshots_and_never_adds_overlapping_days(self):
+        self.write_json("stats.json", stats([row("2026-01-02", 20)]))
+        self.write_json("claude_archive.json", {"daily": [
+            row("2026-01-01", 30), row("2026-01-02", 15),
+        ]})
+        self.fresh("2026-01-02", 6)
+        self.fresh("2026-01-03", 10)
+        # No Codex directory or official data exists: archival is independent.
+        launcher.archive_claude(self.site, self.home)
+        expected = {"daily": [row("2026-01-01", 30), row("2026-01-02", 20),
+                              row("2026-01-03", 10)]}
+        self.assertEqual(load_claude_archive(self.site / "claude_archive.json"), expected)
+        for source in self.logs.iterdir():
+            source.unlink()
+        launcher.archive_claude(self.site, self.home)
+        self.assertEqual(load_claude_archive(self.site / "claude_archive.json"), expected)
+
+    def test_failed_refresh_preserves_archive_and_never_opens_page(self):
+        self.fresh("2026-01-03", 10)
+        with patch.object(launcher, "run_quiet", side_effect=[
+            None, launcher.LauncherError("Official usage refresh failed."),
+        ]) as quiet, patch.object(launcher, "ensure_server") as server:
+            with self.assertRaises(launcher.LauncherError):
+                launcher.open_page(self.site, self.home)
+        self.assertEqual(quiet.call_count, 2)
+        server.assert_not_called()
+        self.assertEqual(load_claude_archive(self.site / "claude_archive.json"),
+                         {"daily": [row("2026-01-03", 10)]})
+
+    def test_refresh_validates_before_server_and_cache_busted_browser_open(self):
+        steps = []
+        with patch.object(launcher, "archive_claude", side_effect=lambda *a: steps.append("archive")), \
+                patch.object(launcher, "run_quiet", side_effect=lambda args, *a, **k: steps.append(args)), \
+                patch.object(launcher, "ensure_server", side_effect=lambda *a: steps.append("server") or "http://127.0.0.1:1234"):
+            launcher.open_page(self.site, self.home)
+        self.assertEqual(steps[0], "archive")
+        self.assertEqual([Path(args[2]).name for args in steps[1:4]],
+                         ["collect.py", "fetch_usage.py", "check_output.py"])
+        self.assertEqual(steps[4], "server")
+        self.assertEqual(steps[5][0], "/usr/bin/open")
+        self.assertTrue(steps[5][1].startswith("http://127.0.0.1:1234/?refresh="))
+
+    def test_subprocess_output_and_errors_are_suppressed(self):
+        output, errors = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            with self.assertRaisesRegex(launcher.LauncherError, "^Fixed failure.$"):
+                launcher.run_quiet([sys.executable, "-c",
+                    "import sys; print('synthetic-secret'); print('synthetic-secret', file=sys.stderr); sys.exit(2)"],
+                    self.site, "Fixed failure.")
+        self.assertEqual(output.getvalue() + errors.getvalue(), "")
+
+    def request(self, path):
+        handler = object.__new__(launcher.page_handler(self.site))
+        handler.path = path
+        handler.wfile = io.BytesIO()
+        handler.send_response = Mock()
+        handler.send_header = Mock()
+        handler.end_headers = Mock()
+        handler.close_connection = False
+        handler.do_GET()
+        return handler
+
+    def test_server_allows_only_page_and_validated_public_aggregates(self):
+        self.write_json("stats.json", stats([row("2026-01-01", 10)]))
+        official = {"lifetimeTokens": 15, "peakDailyTokens": 15,
+                    "dailyUsageBuckets": [{"startDate": "2026-01-01", "tokens": 15}]}
+        self.write_json("codex_usage.json", official)
+        (self.site / "index.html").write_text("<html>synthetic</html>", encoding="utf-8")
+        for path in ("/", "/index.html?refresh=12", "/stats.json", "/codex_usage.json"):
+            with self.subTest(path=path):
+                handler = self.request(path)
+                handler.send_response.assert_called_once_with(200)
+                handler.send_header.assert_any_call("Cache-Control", "no-store")
+                self.assertTrue(handler.wfile.getvalue())
+        for path in ("/claude_archive.json", "/token-stats", "/.git/config", "/../stats.json", "/%2e%2e/stats.json"):
+            with self.subTest(path=path):
+                handler = self.request(path)
+                handler.send_response.assert_called_once_with(404)
+                self.assertEqual(handler.wfile.getvalue(), b"")
+        self.write_json("stats.json", {"unexpected": "synthetic-private-content"})
+        handler = self.request("/stats.json")
+        self.assertTrue(handler.close_connection)
+        self.assertEqual(handler.wfile.getvalue(), b"")
+        handler.send_response.assert_not_called()
+
+    def test_existing_server_is_reused(self):
+        with patch.object(launcher, "server_url", return_value="http://127.0.0.1:1234"), \
+                patch.object(launcher.subprocess, "Popen") as spawn:
+            self.assertEqual(launcher.ensure_server(self.site), "http://127.0.0.1:1234")
+        spawn.assert_not_called()
+
+    def test_install_is_idempotent_and_preserves_shell_configuration(self):
+        shell = self.home / ".zshrc"
+        shell.write_text("# synthetic existing settings\n", encoding="utf-8")
+        with patch.object(launcher.subprocess, "run") as run:
+            launcher.install(self.site, self.home)
+            launcher.install(self.site, self.home)
+        self.assertEqual(shell.read_text().count("# token-stats command"), 1)
+        self.assertTrue(shell.read_text().startswith("# synthetic existing settings\n"))
+        self.assertEqual((self.home / ".local/bin/token-stats").resolve(), self.site / "token-stats")
+        job = plistlib.loads((self.home / "Library/LaunchAgents" / (launcher.LABEL + ".plist")).read_bytes())
+        self.assertEqual(job["StartCalendarInterval"], {"Hour": 12, "Minute": 0})
+        self.assertTrue(job["RunAtLoad"])
+        self.assertEqual(job["ProgramArguments"][-1], "--archive-claude")
+        self.assertTrue(Path(job["ProgramArguments"][0]).is_absolute())
+        for call in run.call_args_list:
+            self.assertEqual(call.kwargs["stdout"], subprocess.DEVNULL)
+            self.assertEqual(call.kwargs["stderr"], subprocess.DEVNULL)
+
+    def test_install_rejects_unrelated_command_or_job_before_mutating(self):
+        target = self.home / ".local/bin/token-stats"
+        target.parent.mkdir(parents=True)
+        target.write_text("synthetic existing command", encoding="utf-8")
+        with patch.object(launcher.subprocess, "run") as run:
+            with self.assertRaises(launcher.LauncherError):
+                launcher.install(self.site, self.home)
+            self.assertEqual(target.read_text(), "synthetic existing command")
+            target.unlink()
+            job = self.home / "Library/LaunchAgents" / (launcher.LABEL + ".plist")
+            job.parent.mkdir(parents=True)
+            job.write_bytes(plistlib.dumps({"Label": "synthetic.other"}))
+            with self.assertRaises(launcher.LauncherError):
+                launcher.install(self.site, self.home)
+            self.assertFalse(target.exists())
+            self.assertFalse((self.home / ".zshrc").exists())
+        run.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

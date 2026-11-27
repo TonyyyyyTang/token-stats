@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>The Token Almanac</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light; --paper:#F4EEE1; --ink:#1F1B16; --muted:#5F5647; --rule:#C9BEAA; --accent:#B23A1E; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-edition="day"]) { color-scheme:dark; --paper:#141A26; --ink:#ECE5D5; --muted:#ABA291; --rule:#3A4254; --accent:#E3866B; }
+  }
+  :root[data-edition="night"] { color-scheme:dark; --paper:#141A26; --ink:#ECE5D5; --muted:#ABA291; --rule:#3A4254; --accent:#E3866B; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--paper); color:var(--ink); font:18px/1.55 'EB Garamond',Georgia,serif; font-variant-numeric:oldstyle-nums tabular-nums; }
+  a { color:var(--accent); }
+  a:hover { color:var(--ink); }
+  p,figure { margin:0; }
+  strong { font-weight:600; }
+  sup { color:var(--accent); }
+  button { color:inherit; font:inherit; font-variant-numeric:inherit; }
+  button:focus-visible,[tabindex]:focus-visible { outline:1px solid var(--accent); outline-offset:4px; }
+  [hidden] { display:none !important; }
+  .page { max-width:1040px; margin:0 auto; padding:56px 24px 72px; display:flex; flex-direction:column; gap:64px; }
+  .masthead { display:flex; flex-direction:column; gap:14px; text-align:center; }
+  .masthead-line { border-top:3px double var(--ink); border-bottom:1px solid var(--ink); padding:8px 0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-variant-caps:all-small-caps; letter-spacing:.12em; font-size:16px; color:var(--muted); }
+  h1 { margin:18px 0 0; font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-weight:500; font-size:clamp(52px,9vw,104px); line-height:1; letter-spacing:-.01em; }
+  .strapline { font-style:italic; font-size:19px; color:var(--muted); }
+  .masthead-rule { height:1px; background:var(--ink); margin-top:10px; }
+  .editions { align-self:center; display:flex; align-items:baseline; gap:7px; font-size:14px; font-variant-caps:all-small-caps; letter-spacing:.1em; color:var(--muted); }
+  .editions button { padding:0; border:0; background:none; cursor:pointer; font-variant-caps:inherit; letter-spacing:inherit; }
+  .editions button[aria-pressed="true"] { color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+  .grand { display:flex; flex-direction:column; align-items:center; gap:18px; text-align:center; }
+  .grand-label { font-variant-caps:all-small-caps; letter-spacing:.16em; font-size:17px; color:var(--accent); }
+  .grand-number { font-family:'Cormorant Garamond',Georgia,serif; font-weight:500; font-size:clamp(56px,11vw,132px); line-height:.95; font-variant-numeric:oldstyle-nums tabular-nums; cursor:help; max-width:100%; }
+  .grand-copy { max-width:620px; font-size:19px; }
+  .split { width:100%; max-width:620px; display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+  .split-bar { display:flex; height:10px; border:1px solid var(--ink); }
+  #codex-split { background:var(--ink); }
+  #claude-split { background:var(--accent); }
+  #antigravity-split { background:repeating-linear-gradient(45deg,var(--ink) 0 1.5px,transparent 1.5px 5px); }
+  .split-labels { display:flex; justify-content:space-between; gap:16px; font-size:15px; color:var(--muted); }
+  .section { display:flex; flex-direction:column; gap:20px; min-width:0; }
+  .section-title { margin:0; display:flex; align-items:baseline; gap:14px; font-weight:500; font-size:22px; font-variant-caps:all-small-caps; letter-spacing:.12em; }
+  .section-title > span { color:var(--accent); }
+  .figures { display:flex; flex-wrap:wrap; border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); }
+  .figure { flex:1 1 200px; padding:20px 18px; border-right:1px solid var(--rule); display:flex; flex-direction:column; gap:4px; min-width:0; }
+  [title]:not([title=""]) { cursor:help; }
+  .figure-value { font-family:'Cormorant Garamond',Georgia,serif; font-size:40px; font-weight:500; line-height:1.1; }
+  .figure-label { font-variant-caps:all-small-caps; letter-spacing:.1em; font-size:16px; color:var(--muted); }
+  .forecast { align-self:flex-end; max-width:380px; border:1px solid var(--ink); padding:12px 16px; display:flex; flex-direction:column; gap:4px; }
+  .forecast-label { font-variant-caps:all-small-caps; letter-spacing:.12em; font-size:15px; color:var(--accent); }
+  .forecast p { font-size:16px; font-style:italic; }
+  .plate { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .plate-scroll { overflow-x:auto; border:1px solid var(--rule); padding:20px 18px 16px; max-width:100%; }
+  .plate-content { display:flex; flex-direction:column; gap:6px; width:max-content; }
+  .dot-months { display:flex; gap:4px; font-size:15px; color:var(--muted); font-style:italic; height:22px; }
+  .dot-month { width:30px; white-space:nowrap; overflow:visible; }
+  .dot-weeks { display:flex; gap:4px; }
+  .dot-week { display:flex; flex-direction:column; gap:4px; }
+  .dot-cell { width:30px; height:30px; display:flex; align-items:center; justify-content:center; }
+  .dot { display:block; border-radius:50%; background:var(--ink); flex:0 0 auto; }
+  .dot.zero { background:var(--rule); }
+  .dot.peak { background:var(--accent); }
+  figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; font-size:15px; color:var(--muted); }
+  .dot-legend { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .dot-legend i { display:block; border-radius:50%; background:var(--ink); }
+  .growth-controls { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+  .growth-buttons { display:flex; flex-wrap:wrap; border:1px solid var(--ink); }
+  .growth-buttons button { font-variant-caps:all-small-caps; letter-spacing:.1em; font-size:17px; padding:8px 16px; min-height:44px; border:0; cursor:pointer; background:transparent; }
+  .growth-buttons button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+  .growth-scroll { overflow-x:auto; border:1px solid var(--rule); padding:24px 18px 16px; }
+  .growth-content { display:flex; gap:12px; width:max-content; min-width:100%; }
+  .growth-axis { display:flex; flex-direction:column; justify-content:space-between; height:280px; font-size:14px; font-style:italic; color:var(--muted); text-align:right; transform:translateY(-9px); }
+  .growth-chart { display:flex; flex-direction:column; gap:6px; }
+  .growth-plot { position:relative; height:280px; border-bottom:1px solid var(--ink); }
+  .growth-hairline { position:absolute; left:0; right:0; top:0; border-top:1px dotted var(--rule); }
+  .growth-hairline.mid { top:140px; }
+  .growth-columns { position:relative; height:280px; display:flex; align-items:flex-end; gap:6px; }
+  .growth-column { width:26px; height:280px; display:flex; flex-direction:column-reverse; }
+  .growth-segment { flex:0 0 auto; width:100%; }
+  .growth-months { display:flex; gap:6px; font-size:14px; font-style:italic; color:var(--muted); height:20px; }
+  .growth-months > span { width:26px; white-space:nowrap; overflow:visible; }
+  .growth-legend { display:flex; flex-wrap:wrap; gap:10px 28px; }
+  .growth-key { display:flex; align-items:center; gap:8px; font-size:16px; }
+  .growth-swatch { width:14px; height:14px; flex:0 0 auto; }
+  .growth-total { color:var(--muted); }
+  .growth-period { font-size:15px; font-style:italic; color:var(--muted); }
+  .growth-source { font-size:16px; color:var(--muted); }
+  .growth-source strong { color:var(--ink); }
+  .growth-column:focus-visible { outline-offset:2px; }
+  .fill-ink { background:var(--ink); }
+  .fill-accent { background:var(--accent); }
+  .fill-hatch { background:repeating-linear-gradient(45deg,var(--ink) 0 1.5px,transparent 1.5px 5px); }
+  .fill-rule { background:var(--rule); }
+  .fill-muted { background:var(--muted); }
+  .fill-unattributed { background:repeating-linear-gradient(-45deg,var(--muted) 0 1px,transparent 1px 5px); }
+  .growth-caption { display:block; }
+  .playfair { display:block; margin-top:6px; font-style:italic; }
+  .two-columns { display:flex; flex-wrap:wrap; gap:48px; }
+  .column { flex:1 1 420px; min-width:0; display:flex; flex-direction:column; gap:18px; }
+  .groups { display:flex; flex-direction:column; gap:18px; }
+  .group { display:flex; flex-direction:column; gap:6px; }
+  .group-heading { font-style:italic; font-size:19px; border-bottom:1px solid var(--ink); padding-bottom:4px; }
+  .leader-row { display:flex; align-items:baseline; gap:8px; }
+  .leader-name { min-width:0; overflow-wrap:anywhere; }
+  .leader { flex:1 1 auto; min-width:12px; border-bottom:2px dotted var(--rule); transform:translateY(-5px); }
+  .leader-share { white-space:nowrap; }
+  .effort-name { font-variant-caps:all-small-caps; letter-spacing:.08em; }
+  .effort-swatch { width:10px; height:10px; flex:0 0 auto; background:var(--ink); align-self:center; }
+  .curiosities { display:flex; flex-wrap:wrap; gap:0; border-top:1px solid var(--ink); }
+  .curiosity { flex:1 1 300px; padding:20px 24px 20px 0; display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .curiosity:last-child { padding-right:0; }
+  .curiosity-value { font-family:'Cormorant Garamond',Georgia,serif; font-size:34px; font-weight:500; line-height:1.1; }
+  .curiosity p { font-size:17px; color:var(--muted); }
+  footer { display:flex; flex-direction:column; gap:10px; border-top:3px double var(--ink); padding-top:18px; font-size:15px; color:var(--muted); }
+  .footnote-mark { color:var(--accent); }
+  #colophon { margin-top:12px; text-align:center; font-style:italic; }
+  #status { max-width:1040px; margin:0 auto; padding:56px 24px; color:var(--muted); }
+  @media (max-width:600px) {
+    .page { padding:32px 20px 48px; gap:48px; }
+    .masthead-line { justify-content:center; column-gap:18px; }
+    .masthead-line span:last-child { flex-basis:100%; }
+    .grand-number { font-size:clamp(40px,10vw,66px); }
+    .figures { flex-direction:column; }
+    .figure { flex:auto; border-right:0; border-bottom:1px solid var(--rule); }
+    .figure:last-child { border-bottom:0; }
+    .two-columns { flex-direction:column; gap:40px; }
+    .column { flex:auto; }
+    .curiosities { flex-direction:column; }
+    .curiosity { flex:auto; padding-right:0; }
+    .forecast { max-width:100%; }
+  }
+</style>
+</head>
+<body>
+<p id="status" role="status">Preparing the almanac…</p>
+<main class="page" id="data-content" hidden>
+  <header class="masthead">
+    <div class="masthead-line">
+      <span>Vol. I · Price, One Token</span>
+      <span id="masthead-year">Anno MMXXVI</span>
+      <span id="masthead-revised">Revised the 4th of November</span>
+    </div>
+    <h1>The Token Almanac</h1>
+    <p class="strapline">Being a faithful account of words exchanged with machines, kept by Tony Tang</p>
+    <div class="editions" role="group" aria-label="Edition">
+      <button id="edition-day" type="button" aria-pressed="true">Day edition</button>
+      <span aria-hidden="true">/</span>
+      <button id="edition-night" type="button" aria-pressed="false">Night edition</button>
+    </div>
+    <div class="masthead-rule"></div>
+  </header>
+
+  <section class="grand" aria-labelledby="grand-label">
+    <div class="grand-label" id="grand-label">The Grand Total</div>
+    <div class="grand-number" id="grand-total">0</div>
+    <p class="grand-copy">tokens, of which <strong id="codex-total">0</strong> were spent with Codex<sup>†</sup>, <strong id="claude-total">0</strong> with Claude Code<sup>‡</sup> and <strong id="antigravity-total">0</strong> with Antigravity<sup>‡</sup>.</p>
+    <div class="split">
+      <div class="split-bar" id="split-bar" role="img" aria-label="Tokens by agent">
+        <div id="codex-split"></div><div id="claude-split"></div><div id="antigravity-split"></div>
+      </div>
+      <div class="split-labels"><span id="codex-share"></span><span id="claude-share"></span><span id="antigravity-share"></span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="figures-heading">
+    <h2 class="section-title" id="figures-heading"><span>I.</span>Figures of Note</h2>
+    <div class="figures" id="figures"></div>
+    <aside class="forecast">
+      <div class="forecast-label">The Forecast</div>
+      <p id="forecast">For the week ahead: high effort, with scattered spells of xhigh. Ultra unlikely before the weekend; interviews possible.</p>
+    </aside>
+  </section>
+
+  <section class="section" aria-labelledby="dots-heading">
+    <h2 class="section-title" id="dots-heading"><span>II.</span>The Year in Dots</h2>
+    <figure class="plate">
+      <div class="plate-scroll" tabindex="0" aria-label="Daily token plate; scroll horizontally for more dates">
+        <div class="plate-content">
+          <div class="dot-months" id="dot-months" aria-hidden="true"></div>
+          <div class="dot-weeks" id="dot-weeks" role="img" aria-label="Dot calendar of daily token usage, one dot per day, larger dots for more tokens"></div>
+        </div>
+      </div>
+      <figcaption>
+        <span id="plate-caption"><em>Plate I.</em> Daily tokens. Each dot a day; its area in proportion to the tokens spent; the largest few in red.</span>
+        <span class="dot-legend">less<i style="width:5px;height:5px"></i><i style="width:10px;height:10px"></i><i style="width:16px;height:16px"></i><i style="width:22px;height:22px"></i>more</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="section" aria-labelledby="growth-heading">
+    <h2 class="section-title" id="growth-heading"><span>III.</span>The Growth of Each</h2>
+    <div class="growth-controls">
+      <div class="growth-buttons" role="group" aria-label="Group the plate by">
+        <button type="button" data-growth-group="model" aria-pressed="true">By model</button>
+        <button type="button" data-growth-group="effort" aria-pressed="false">By effort</button>
+        <button type="button" data-growth-group="agent" aria-pressed="false">By agent</button>
+      </div>
+      <div class="growth-buttons" role="group" aria-label="Show weekly or cumulative">
+        <button type="button" data-growth-view="weekly" aria-pressed="false">Weekly</button>
+        <button type="button" data-growth-view="cumulative" aria-pressed="true">Cumulative</button>
+      </div>
+    </div>
+    <p class="growth-source" id="growth-source"></p>
+    <figure class="plate">
+      <div class="growth-scroll" tabindex="0" aria-label="Weekly token plate; scroll horizontally for more dates">
+        <div class="growth-content" id="growth-content">
+          <div class="growth-axis" aria-hidden="true"><span id="growth-top"></span><span id="growth-mid"></span><span>0</span></div>
+          <div class="growth-chart">
+            <div class="growth-plot">
+              <div class="growth-hairline"></div><div class="growth-hairline mid"></div>
+              <div class="growth-columns" id="growth-columns" role="group" aria-label="Weekly token columns"></div>
+            </div>
+            <div class="growth-months" id="growth-months" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+      <p class="growth-period" id="growth-period"></p>
+      <div class="growth-legend" id="growth-legend"></div>
+      <figcaption class="growth-caption">
+        <em id="growth-caption">Plate II. Tokens by model, accumulated week upon week since the first week of use.</em>
+        Totals from official<sup>†</sup> and local<sup>‡</sup> figures; known model and effort attribution from local logs<sup>‡</sup>. Hover or focus a column for its figures; the latest week is shown below by default.
+        <span class="playfair" title="William Playfair drew the first bar chart in 1786, to show Scotland's trade.">After the manner of Playfair's <em>Commercial and Political Atlas</em>, 1786.</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="two-columns" aria-label="Shares of local logs">
+    <div class="column">
+      <h2 class="section-title"><span>IV.</span>By Model</h2>
+      <div class="groups" id="model-groups"></div>
+    </div>
+    <div class="column">
+      <h2 class="section-title"><span>V.</span>By Effort</h2>
+      <div class="groups" id="effort-groups"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="curiosities-heading">
+    <h2 class="section-title" id="curiosities-heading"><span>VI.</span>Curiosities</h2>
+    <div class="curiosities">
+      <div class="curiosity">
+        <div class="curiosity-value" id="printed-length"></div>
+        <p id="printed-description"></p>
+      </div>
+      <div class="curiosity">
+        <div class="curiosity-value" id="book-copies"></div>
+        <p>of <em>War and Peace</em>, read through by machines, at roughly 780,000 tokens a copy.</p>
+      </div>
+      <div class="curiosity">
+        <div class="curiosity-value" id="busiest-date"></div>
+        <p id="busiest-description"></p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><span class="footnote-mark">†</span> Official figures, from the Codex account usage service.</p>
+    <p id="local-footnote"><span class="footnote-mark">‡</span> From local logs kept since 23 July 2026, Claude Code and Antigravity alike; shares of models and effort are of those logs alone, not of the official total.</p>
+    <p><span class="footnote-mark">§</span> <em>Errata.</em> In an earlier sitting the editor reckoned the expected rolls of a die until a six, every roll being even, at three. The true figure is three halves.</p>
+    <p id="colophon">Set in EB Garamond and Cormorant Garamond.</p>
+  </footer>
+</main>
+<script id="almanac-math">
+function digitSum(n) {
+  return [...String(n)].reduce((sum, digit) => sum + Number(digit), 0);
+}
+function numberWords(n) {
+  const small = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  if (n < 20) return small[n];
+  if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? '-' + small[n % 10] : '');
+  if (n < 1000) return small[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' and ' + numberWords(n % 100) : '');
+  return n.toLocaleString('en-GB');
+}
+function ordinalWords(n) {
+  const small = ['zeroth', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth'];
+  const tens = ['', '', 'twentieth', 'thirtieth', 'fortieth', 'fiftieth', 'sixtieth', 'seventieth', 'eightieth', 'ninetieth'];
+  return n < 20 ? small[n] : n % 10 ? numberWords(n - n % 10) + '-' + small[n % 10] : tens[n / 10];
+}
+function nearestPowerOfTwo(n) {
+  if (!Number.isSafeInteger(n) || n <= 0) return null;
+  const lowerExponent = Math.floor(Math.log2(n));
+  const lower = 2 ** lowerExponent;
+  const exponent = n - lower <= lower * 2 - n ? lowerExponent : lowerExponent + 1;
+  const power = 2 ** exponent;
+  return { exponent, power, percent: 100 * Math.abs(power - n) / power,
+    direction: n === power ? 'exact' : n < power ? 'shy of' : 'above' };
+}
+function grandTitle(n) {
+  return (n % 9 === 0 ? 'Divisible by nine: its digits sum to ' : 'Its digits sum to ') + numberWords(digitSum(n)) + '.';
+}
+function peakTitle(n) {
+  const nearest = nearestPowerOfTwo(n);
+  if (!nearest) return '';
+  const power = 'two to the ' + ordinalWords(nearest.exponent) + '.';
+  return nearest.direction === 'exact' ? 'Exactly ' + power : 'Some ' + nearest.percent.toFixed(1) + ' per cent ' + nearest.direction + ' ' + power;
+}
+function isPrime(n) {
+  if (!Number.isSafeInteger(n) || n < 2) return false;
+  if (n % 2 === 0) return n === 2;
+  for (let divisor = 3; divisor <= Math.sqrt(n); divisor += 2) if (n % divisor === 0) return false;
+  return true;
+}
+function isTriangular(n) {
+  return Number.isSafeInteger(n) && n >= 0 && Number.isInteger(Math.sqrt(8 * n + 1));
+}
+function streakTitle(n) {
+  if (!Number.isSafeInteger(n) || n <= 0) return '';
+  if (n === 21) return 'Three weeks exactly, and the sum of the faces of a die.';
+  if (isPrime(n)) return 'A prime, as streaks ought to be.';
+  if (n % 7 === 0) {
+    const weeks = numberWords(n / 7);
+    return weeks[0].toUpperCase() + weeks.slice(1) + ' weeks exactly.';
+  }
+  return isTriangular(n) ? 'A triangular number.' : '';
+}
+function growthColumns(rows, series, first, today, cumulative = false) {
+  const day = 86400000, week = 7 * day;
+  const time = date => {
+    const value = Date.parse(date + 'T00:00:00Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(value) || new Date(value).toISOString().slice(0, 10) !== date) throw new Error('Invalid growth date');
+    return value;
+  };
+  const firstTime = time(first), end = time(today);
+  const start = firstTime - new Date(firstTime).getUTCDay() * day;
+  const indices = new Map(series.map((name, index) => [name, index]));
+  const columns = [];
+  for (let date = start; date <= end; date += week) columns.push({ date: new Date(date).toISOString().slice(0, 10), values: series.map(() => 0) });
+  for (const row of rows) {
+    const date = time(row.date), index = indices.get(row.series);
+    if (date < start || date > end || index === undefined) continue;
+    const values = columns[Math.floor((date - start) / week)].values;
+    if (!Number.isSafeInteger(row.tokens) || row.tokens < 0 || !Number.isSafeInteger(values[index] + row.tokens)) throw new Error('Invalid growth count');
+    values[index] += row.tokens;
+  }
+  if (cumulative) {
+    const totals = series.map(() => 0);
+    for (const column of columns) column.values = column.values.map((value, index) => {
+      totals[index] += value;
+      if (!Number.isSafeInteger(totals[index])) throw new Error('Invalid growth count');
+      return totals[index];
+    });
+  }
+  return columns;
+}
+function growthMaximum(value) {
+  if (!Number.isFinite(value) || value < 0) throw new Error('Invalid growth count');
+  if (!value) return 1;
+  const magnitude = 10 ** Math.floor(Math.log10(value));
+  return Math.ceil(value / magnitude * 2) / 2 * magnitude;
+}
+function growthAxisLabel(value) {
+  for (const [unit, suffix] of [[1e9,'B'],[1e6,'M'],[1e3,'k'],[1,'']]) {
+    if (value >= unit || unit === 1) return (value / unit).toLocaleString('en-GB', { maximumFractionDigits:2 }) + suffix;
+  }
+}
+function growthLegend(columns, today, index = columns.length - 1) {
+  const column = columns[index];
+  if (!column) return null;
+  const lastDay = Math.min(Date.parse(column.date + 'T00:00:00Z') + 6 * 86400000, Date.parse(today + 'T00:00:00Z'));
+  return { start:column.date, end:new Date(lastDay).toISOString().slice(0,10), values:column.values.slice() };
+}
+function growthRows(stats, usage, group) {
+  if (!['model','effort','agent'].includes(group)) throw new Error('Invalid growth grouping');
+  const checked = value => {
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid growth count');
+    return value;
+  };
+  const baseline = new Map(), details = new Map();
+  function addBaseline(date, agent, tokens) {
+    const key = date + '|' + agent;
+    const row = baseline.get(key) || { date, agent, tokens:0 };
+    row.tokens = checked(row.tokens + checked(tokens));
+    baseline.set(key, row);
+  }
+  for (const row of usage.dailyUsageBuckets) addBaseline(row.startDate, 'codex', row.tokens);
+  // Claude's retained history and Antigravity's local logs are their own canonical daily totals.
+  for (const row of stats.daily) if (row.agent === 'claude' || row.agent === 'antigravity') addBaseline(row.date, row.agent, row.total);
+  const agentNames = { codex:'Codex', claude:'Claude Code', antigravity:'Antigravity' };
+  if (group === 'agent') return [...baseline.values()].map(row => ({ date:row.date, series:agentNames[row.agent], tokens:row.tokens }));
+  for (const row of (group === 'model' ? stats.daily : stats.effort_daily || [])) {
+    const key = row.date + '|' + row.agent;
+    if (!details.has(key)) details.set(key, []);
+    details.get(key).push({ date:row.date, series:row[group] === 'unknown' ? 'Unattributed' : row[group], tokens:checked(row.total) });
+  }
+  const result = [];
+  for (const [key, base] of baseline) {
+    const rows = details.get(key) || [];
+    const attributed = rows.reduce((sum,row) => checked(sum + row.tokens), 0);
+    // Conflicting daily counts cannot safely identify which models to retain.
+    // Keep the canonical total intact without scaling or shifting local usage.
+    if (attributed > base.tokens) {
+      if (base.tokens) result.push({ date:base.date, series:'Unattributed', tokens:base.tokens });
+    } else {
+      result.push(...rows.filter(row => row.tokens > 0));
+      if (base.tokens > attributed) result.push({ date:base.date, series:'Unattributed', tokens:base.tokens - attributed });
+    }
+  }
+  return result;
+}
+</script>
+<script id="almanac-app">
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat('en-GB');
+const decimal = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const names = { codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity' };
+const levels = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
+const dayMs = 86400000;
+const asDate = day => new Date(day + 'T00:00:00Z');
+const iso = date => date.toISOString().slice(0, 10);
+const dateText = (day, options = { day: 'numeric', month: 'long', year: 'numeric' }) => new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(asDate(day));
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+function title(element, text) { if (text) element.title = text; }
+function validDay(day) { return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(+asDate(day)) && iso(asDate(day)) === day; }
+function count(value) { if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid count'); return value; }
+
+// A saved choice overrides the operating-system edition. Storage can be disabled.
+const preference = matchMedia('(prefers-color-scheme: dark)');
+try {
+  const saved = localStorage.getItem('almanac-edition');
+  if (saved === 'day' || saved === 'night') document.documentElement.dataset.edition = saved;
+} catch {}
+function showEdition() {
+  const edition = document.documentElement.dataset.edition || (preference.matches ? 'night' : 'day');
+  for (const name of ['day', 'night']) $('edition-' + name).setAttribute('aria-pressed', String(name === edition));
+}
+for (const edition of ['day', 'night']) $('edition-' + edition).addEventListener('click', () => {
+  document.documentElement.dataset.edition = edition;
+  try { localStorage.setItem('almanac-edition', edition); } catch {}
+  showEdition();
+});
+preference.addEventListener('change', showEdition);
+showEdition();
+
+function combinedDays(stats, usage, today) {
+  const daily = new Map();
+  for (const row of usage.dailyUsageBuckets) {
+    if (!validDay(row.startDate) || daily.has(row.startDate)) throw new Error('Invalid date');
+    daily.set(row.startDate, count(row.tokens));
+  }
+  for (const row of stats.daily) {
+    if (!validDay(row.date) || !Object.hasOwn(names, row.agent) || typeof row.model !== 'string') throw new Error('Invalid local row');
+    count(row.total);
+    if (row.agent !== 'codex') daily.set(row.date, count((daily.get(row.date) || 0) + row.total));
+  }
+  const first = [...daily].filter(([day, tokens]) => day <= today && tokens > 0).map(([day]) => day).sort()[0] || today;
+  const start = asDate(first);
+  start.setUTCDate(start.getUTCDate() - start.getUTCDay()); // Sunday, as in the reference.
+  const days = [];
+  for (let time = +start; time <= +asDate(today); time += dayMs) {
+    const day = iso(new Date(time));
+    days.push({ date: day, tokens: daily.get(day) || 0 });
+  }
+  return days;
+}
+function figures(days) {
+  let longest = 0, run = 0, busiest = { date: null, tokens: 0 };
+  for (const day of days) {
+    run = day.tokens > 0 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+    if (day.tokens > busiest.tokens) busiest = day;
+  }
+  // An unfinished, as-yet quiet day does not break yesterday's current streak.
+  let end = days.length - 1, current = 0;
+  if (days[end]?.tokens === 0) end--;
+  while (end >= 0 && days[end--].tokens > 0) current++;
+  const rows = [
+    [fmt.format(busiest.tokens), 'Tokens on the busiest day', peakTitle(busiest.tokens)],
+    [busiest.date ? dateText(busiest.date, { day: 'numeric', month: 'short' }) : '—', 'The busiest day', ''],
+    [fmt.format(longest) + ' days', 'The longest unbroken streak', streakTitle(longest)],
+    [fmt.format(current) + ' days', 'The present streak', streakTitle(current)],
+  ];
+  for (const [value, label, secret] of rows) {
+    const figure = node('div', 'figure');
+    title(figure, secret);
+    figure.append(node('div', 'figure-value', value), node('div', 'figure-label', label));
+    $('figures').append(figure);
+  }
+  return busiest;
+}
+function dotPlate(days) {
+  const ranked = days.map(day => day.tokens).sort((a, b) => b - a);
+  const maximum = ranked[0] || 1;
+  const threshold = ranked[Math.max(0, Math.ceil(days.length * .05) - 1)];
+  for (let index = 0; index < days.length; index += 7) {
+    const week = node('div', 'dot-week');
+    let month = index === 0 ? dateText(days[0].date, { month: 'short' }) : '';
+    for (const day of days.slice(index, index + 7)) {
+      if (asDate(day.date).getUTCDate() === 1) month = dateText(day.date, { month: 'short' });
+      const cell = node('div', 'dot-cell');
+      const dot = node('span', 'dot' + (day.tokens === 0 ? ' zero' : day.tokens >= threshold ? ' peak' : ''));
+      const diameter = day.tokens === 0 ? 5 : Math.max(6, 24 * Math.sqrt(day.tokens / maximum));
+      dot.style.width = dot.style.height = diameter + 'px';
+      dot.dataset.date = day.date;
+      dot.dataset.tokens = day.tokens;
+      dot.tabIndex = 0;
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', dateText(day.date) + ': ' + fmt.format(day.tokens) + ' tokens');
+      dot.title = dot.getAttribute('aria-label');
+      cell.append(dot);
+      week.append(cell);
+    }
+    $('dot-months').append(node('div', 'dot-month', month));
+    $('dot-weeks').append(week);
+  }
+  const first = days[0].date, last = days.at(-1).date;
+  const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+  const sameYear = first.slice(0, 4) === last.slice(0, 4);
+  const range = sameMonth ? dateText(last, { month: 'long', year: 'numeric' }) : dateText(first, { month: 'long', ...(sameYear ? {} : { year: 'numeric' }) }) + ' to ' + dateText(last, { month: 'long', year: 'numeric' });
+  $('plate-caption').replaceChildren(node('em', '', 'Plate I.'), document.createTextNode(' Daily tokens, ' + range + '. Each dot a day; its area in proportion to the tokens spent; the largest few in red.'));
+}
+function growthPlate(stats, usage, days, today) {
+  let group = 'model', view = 'cumulative';
+  try {
+    const savedGroup = localStorage.getItem('almanac-growth-group');
+    const savedView = localStorage.getItem('almanac-growth-view');
+    if (['model', 'effort', 'agent'].includes(savedGroup)) group = savedGroup;
+    if (['weekly', 'cumulative'].includes(savedView)) view = savedView;
+  } catch {}
+  const first = days[0].date;
+  const within = day => validDay(day) && day >= first && day <= today;
+  const short = tokens => tokens >= 1e9 ? (tokens / 1e9).toFixed(1) + 'B' : tokens >= 1e6 ? Math.round(tokens / 1e6) + 'M' : tokens >= 1e3 ? Math.round(tokens / 1e3) + 'k' : fmt.format(tokens);
+  function source() {
+    let rows = growthRows(stats, usage, group).filter(row => within(row.date));
+    const totals = new Map();
+    for (const row of rows) totals.set(row.series, count((totals.get(row.series) || 0) + count(row.tokens)));
+    let series = [...totals].filter(([name,tokens]) => name !== 'Unattributed' && tokens > 0).sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+    if (group === 'model' && series.length > 4) {
+      series = [...series.slice(0,4), 'Others'];
+      rows = rows.map(row => ({ ...row, series:row.series === 'Unattributed' || series.includes(row.series) ? row.series : 'Others' }));
+    } else if (group === 'effort') {
+      series = levels.filter(level => series.includes(level));
+    } else if (group === 'agent') series = ['Codex', 'Claude Code', ...(totals.get('Antigravity') > 0 ? ['Antigravity'] : [])];
+    if (totals.get('Unattributed') > 0) series.push('Unattributed');
+    return { rows, series };
+  }
+  function fill(element, index, name) {
+    if (name === 'Unattributed') element.classList.add('fill-unattributed');
+    else if (group === 'model') element.classList.add(['fill-ink','fill-accent','fill-hatch','fill-rule','fill-muted'][index]);
+    else if (group === 'agent') element.classList.add(['fill-ink','fill-accent','fill-hatch'][index]);
+    else {
+      const opacity = { low:.25, medium:.45, high:.65, xhigh:.85 }[name];
+      element.classList.add(name === 'ultra' ? 'fill-accent' : opacity ? 'fill-ink' : 'fill-muted');
+      if (opacity) element.style.opacity = opacity;
+    }
+  }
+  function render() {
+    for (const button of document.querySelectorAll('[data-growth-group]')) button.setAttribute('aria-pressed', String(button.dataset.growthGroup === group));
+    for (const button of document.querySelectorAll('[data-growth-view]')) button.setAttribute('aria-pressed', String(button.dataset.growthView === view));
+    const caption = 'Plate II. Tokens by ' + group + ', ' + (view === 'cumulative' ? 'accumulated week upon week since the first week of use.' : 'week by week.');
+    $('growth-caption').textContent = caption;
+    $('growth-columns').setAttribute('aria-label', caption);
+    for (const id of ['growth-columns','growth-months','growth-legend','growth-period']) $(id).replaceChildren();
+    const data = source();
+    $('growth-source').replaceChildren(
+      node('strong', '', 'Official Codex + retained Claude Code + local Antigravity totals. '),
+      document.createTextNode(group === 'agent'
+        ? 'All three views use the same daily totals.'
+        : 'Local logs supply known ' + group + ' attribution where daily counts reconcile; the remainder is Unattributed.')
+    );
+    const weekly = growthColumns(data.rows, data.series, first, today);
+    const shown = view === 'weekly' ? weekly : growthColumns(data.rows, data.series, first, today, true);
+    const maximum = growthMaximum(Math.max(0, ...shown.map(column => column.values.reduce((sum,value) => sum + value, 0))));
+    $('growth-top').textContent = growthAxisLabel(maximum);
+    $('growth-mid').textContent = growthAxisLabel(maximum / 2);
+    const keys = [];
+    for (const [index, name] of data.series.entries()) {
+      const key = node('div', 'growth-key');
+      const swatch = node('span', 'growth-swatch');
+      fill(swatch, index, name);
+      swatch.setAttribute('aria-hidden', 'true');
+      const value = node('span', 'growth-total');
+      key.append(swatch, node('span', '', name), value);
+      $('growth-legend').append(key);
+      keys.push({ key, value });
+    }
+    let hovered = null, focused = null;
+    function showLegend() {
+      const summary = growthLegend(shown, today, hovered ?? focused ?? shown.length - 1);
+      if (!summary) return;
+      const period = view === 'weekly'
+        ? 'Week of ' + dateText(summary.start) + ' · through ' + dateText(summary.end)
+        : 'Cumulative through ' + dateText(summary.end);
+      const total = summary.values.reduce((sum,tokens) => count(sum + tokens), 0);
+      $('growth-period').textContent = period + ' · total ' + fmt.format(total) + ' tokens';
+      $('growth-period').dataset.tokens = total;
+      for (const [index, tokens] of summary.values.entries()) {
+        keys[index].value.textContent = short(tokens);
+        keys[index].key.dataset.tokens = tokens;
+        keys[index].key.dataset.series = data.series[index];
+        keys[index].key.title = period + ' · ' + data.series[index] + ': ' + fmt.format(tokens) + ' tokens';
+      }
+    }
+    for (const [week, column] of shown.entries()) {
+      const bar = node('div', 'growth-column');
+      bar.dataset.week = column.date;
+      bar.tabIndex = 0;
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', (view === 'weekly' ? 'Weekly tokens, week of ' : 'Cumulative tokens, week of ') + dateText(column.date));
+      bar.addEventListener('pointerenter', () => { hovered = week; showLegend(); });
+      bar.addEventListener('pointerleave', () => { hovered = null; showLegend(); });
+      bar.addEventListener('focusin', () => { hovered = null; focused = week; showLegend(); });
+      bar.addEventListener('focusout', event => {
+        if (!bar.contains(event.relatedTarget)) { focused = null; showLegend(); }
+      });
+      for (const [index, tokens] of column.values.entries()) {
+        const segment = node('div', 'growth-segment');
+        const height = tokens / maximum * 280;
+        segment.style.height = height + 'px';
+        if (height >= 3) segment.style.borderTop = '1px solid var(--paper)';
+        fill(segment, index, data.series[index]);
+        segment.title = 'Week of ' + dateText(column.date) + ' · ' + data.series[index] + ': ' + fmt.format(tokens) + (view === 'weekly' ? ' (weekly)' : ' (cumulative)');
+        segment.dataset.series = data.series[index];
+        segment.dataset.tokens = tokens;
+        if (tokens) {
+          segment.setAttribute('role', 'img');
+          segment.setAttribute('aria-label', segment.title);
+        }
+        bar.append(segment);
+      }
+      $('growth-columns').append(bar);
+      let month = week === 0 ? dateText(column.date, { month:'short' }) : '';
+      for (let offset = 0; offset < 7; offset++) {
+        const date = new Date(+asDate(column.date) + offset * dayMs);
+        if (iso(date) <= today && date.getUTCDate() === 1) month = dateText(iso(date), { month:'short' });
+      }
+      $('growth-months').append(node('span', '', month));
+    }
+    showLegend();
+  }
+  for (const button of document.querySelectorAll('[data-growth-group],[data-growth-view]')) button.addEventListener('click', () => {
+    group = button.dataset.growthGroup || group;
+    view = button.dataset.growthView || view;
+    try {
+      localStorage.setItem('almanac-growth-group', group);
+      localStorage.setItem('almanac-growth-view', view);
+    } catch {}
+    render();
+  });
+  render();
+}
+function breakdowns(stats, type) {
+  const container = $(type + '-groups');
+  for (const agent of ['codex', 'claude', 'antigravity']) {
+    const totals = new Map();
+    const source = type === 'model' ? stats.daily : stats.effort_totals || [];
+    const rows = source.filter(row => row.agent === agent);
+    if (agent === 'antigravity' && !rows.length) continue;
+    for (const row of rows) {
+      const label = type === 'model' ? row.model : row.effort;
+      if (typeof label !== 'string' || (type === 'effort' && ![...levels, 'unknown'].includes(label))) throw new Error('Invalid label');
+      totals.set(label, count((totals.get(label) || 0) + count(row.total)));
+    }
+    const denominator = [...totals.values()].reduce((sum, value) => count(sum + value), 0);
+    const group = node('div', 'group');
+    group.dataset.agent = agent;
+    const heading = node('div', 'group-heading', names[agent]);
+    heading.append(node('sup', '', '‡'));
+    group.append(heading);
+    group.setAttribute('aria-label', names[agent] + ': shares of local logs' + (type === 'effort' ? ' currently available' : ''));
+    for (const [label, tokens] of [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+      const row = node('div', 'leader-row');
+      if (type === 'effort') {
+        const swatch = node('span', 'effort-swatch');
+        swatch.setAttribute('aria-hidden', 'true');
+        const rank = ['low', 'medium', 'high', 'xhigh', 'ultra'].indexOf(label === 'max' ? 'xhigh' : label);
+        swatch.style.opacity = rank < 0 ? .25 : .25 + .75 * (rank + 1) / 5;
+        row.append(swatch);
+      }
+      const share = denominator ? 100 * tokens / denominator : 0;
+      row.append(node('span', type === 'effort' ? 'effort-name' : 'leader-name', label), node('span', 'leader'), node('span', 'leader-share', share.toFixed(1) + '%'));
+      title(row, fmt.format(tokens) + ' tokens; share of local logs.');
+      group.append(row);
+    }
+    container.append(group);
+  }
+}
+function roman(n) {
+  let result = '';
+  for (const [value, text] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]) while (n >= value) { result += text; n -= value; }
+  return result;
+}
+async function start() {
+  try {
+    const responses = await Promise.all(['stats.json', 'codex_usage.json'].map(path => fetch(path, { cache: 'no-store' })));
+    if (responses.some(response => !response.ok)) throw new Error('Unavailable');
+    const [stats, usage] = await Promise.all(responses.map(response => response.json()));
+    const codex = count(usage.lifetimeTokens);
+    const claude = count(stats.totals.agents.find(row => row.agent === 'claude')?.total || 0);
+    const antigravity = count(stats.totals.agents.find(row => row.agent === 'antigravity')?.total || 0);
+    const grand = count(codex + claude + antigravity);
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const days = combinedDays(stats, usage, today);
+    $('grand-total').textContent = fmt.format(grand);
+    title($('grand-total'), grandTitle(grand));
+    $('codex-total').textContent = fmt.format(codex);
+    $('claude-total').textContent = fmt.format(claude);
+    $('antigravity-total').textContent = fmt.format(antigravity);
+    const shares = { codex, claude, antigravity };
+    const labels = [];
+    for (const [agent, tokens] of Object.entries(shares)) {
+      const share = grand ? 100 * tokens / grand : 0;
+      $(agent + '-split').style.width = share + '%';
+      $(agent + '-share').textContent = names[agent] + ', ' + share.toFixed(1) + ' per cent';
+      labels.push(names[agent] + ' ' + share.toFixed(1) + ' percent');
+    }
+    $('split-bar').setAttribute('aria-label', labels.join(', '));
+    const busiest = figures(days);
+    dotPlate(days);
+    growthPlate(stats, usage, days, today);
+    breakdowns(stats, 'model');
+    breakdowns(stats, 'effort');
+    const effortDays = (stats.effort_daily || []).filter(row => row.date <= today);
+    const latestEffortDay = effortDays.map(row => row.date).sort().at(-1);
+    if (latestEffortDay) {
+      const since = iso(new Date(+asDate(latestEffortDay) - 6 * dayMs));
+      const recent = new Map();
+      for (const row of effortDays.filter(row => row.date >= since && levels.includes(row.effort))) recent.set(row.effort, count((recent.get(row.effort) || 0) + count(row.total)));
+      const ranked = [...recent].filter(([,tokens]) => tokens > 0).sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      if (ranked.length >= 2) $('forecast').textContent = 'For the week ahead: ' + ranked[0][0] + ' effort, with scattered spells of ' + ranked[1][0] + '. Ultra unlikely before the weekend; interviews possible.';
+    }
+    const km = grand * 6.94e-6;
+    $('printed-length').textContent = '≈ ' + fmt.format(Math.round(km / 100) * 100) + ' km';
+    $('printed-description').textContent = 'The whole, set in one line of 12-point type, would run ' + decimal.format(100 * km / 40075) + ' per cent of the way round the Equator. The Moon lies some ' + (km ? decimal.format(384400 / km) : 'infinitely many') + ' such lines away.';
+    $('book-copies').textContent = '≈ ' + fmt.format(Math.round(grand / 780000 / 100) * 100) + ' copies';
+    $('busiest-date').textContent = busiest.date ? dateText(busiest.date) : '—';
+    $('busiest-description').textContent = 'The busiest day of the year, when ' + fmt.format(busiest.tokens) + ' tokens passed in a single sitting of the calendar.';
+    const localDates = stats.daily.map(row => row.date).sort();
+    const dataDate = [...localDates, ...usage.dailyUsageBuckets.map(row => row.startDate)].sort().at(-1) || today;
+    const date = asDate(dataDate), d = date.getUTCDate();
+    const suffix = d % 100 >= 11 && d % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'}[d % 10] || 'th');
+    $('masthead-year').textContent = 'Anno ' + roman(date.getUTCFullYear());
+    $('masthead-revised').textContent = 'Revised the ' + d + suffix + ' of ' + dateText(dataDate, { month: 'long' });
+    $('local-footnote').replaceChildren(node('span', 'footnote-mark', '‡'), document.createTextNode(' From local logs kept since ' + (localDates.length ? dateText(localDates[0]) : 'no recorded date') + ', Claude Code and Antigravity alike; shares of models and effort are of those logs alone, not of the official total.'));
+    $('colophon').textContent = 'Set in EB Garamond and Cormorant Garamond. Revised ' + dateText(dataDate) + '.';
+    $('status').hidden = true;
+    $('data-content').hidden = false;
+  } catch {
+    $('status').textContent = 'The almanac could not be prepared. Refresh and validate the data, then serve this folder over HTTP.';
+  }
+}
+start();
+</script>
+</body>
+</html>

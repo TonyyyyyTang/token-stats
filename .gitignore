@@ -1,0 +1,17 @@
+# Allow only the public page, validated aggregates, and their source/docs.
+/*
+!/.gitignore
+!/collect.py
+!/fetch_usage.py
+!/check_output.py
+!/test_collect.py
+!/test_usage.py
+!/test_almanac.py
+!/token-stats
+!/test_launcher.py
+!/index.html
+!/stats.json
+!/codex_usage.json
+!/README.md
+# Claude's retained aggregate history stays local; stats.json publishes it.
+/claude_archive.json

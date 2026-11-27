@@ -1,0 +1,201 @@
+# The Token Almanac
+
+A small personal token-usage almanac: one static HTML file and Python standard
+library scripts, with no packages or build tools. Google Fonts supplies EB
+Garamond and Cormorant Garamond; all other resources are local.
+
+The grand total combines official Codex lifetime tokens with retained Claude
+Code tokens and local Google Antigravity tokens. The dot plate and streaks use their combined daily counts, through
+today in Europe/London. Model and effort shares use local logs alone. The edition
+follows the system colour scheme until a Day/Night choice is saved locally.
+The Forecast uses the last seven days of dated local effort counts, falling
+back to the reference text when two effort levels are unavailable. The colophon
+uses the latest date in the data.
+
+Plate II uses Sunday-to-Saturday weeks aligned with Plate I, ending in the
+current, possibly partial week. Weekly and cumulative views remember their
+selection locally. All three views use official Codex daily counts plus retained
+Claude daily counts. Local logs supply model and effort attribution where the
+day's detail fits its agent's total; the remainder is labelled **Unattributed**.
+If local detail exceeds that day's total, the whole agent-day is Unattributed;
+counts are never scaled, truncated, or shifted to another date. Local Codex days
+without an official bucket contribute no tokens until official counts arrive.
+Models show the largest four attributed models plus Others; Unattributed stays
+separate. Each period label shows the exact sum of its selected column.
+The figures beneath the chart use the latest column in the selected view:
+the current week's counts in Weekly, or running totals in Cumulative. Hovering
+or focusing another column shows its figures and an explicit period label.
+Axis labels preserve fractional thousands, millions, and billions.
+Effort uses `effort_daily` from surviving local logs; lifetime effort totals
+are never spread across weeks or presented as measured daily usage. Missing
+dated effort history, including retained Claude days, is Unattributed. All three
+charts reconcile per day and week. Their final cumulative sum matches the
+headline when the official daily buckets cover the official lifetime total.
+
+## Refresh and view
+
+Use macOS, Python 3.9+, and the ChatGPT/Codex desktop app or a `codex` CLI signed
+in with your ChatGPT account. The fetcher uses `codex` on PATH when available,
+otherwise it finds the CLI bundled inside the desktop app in Applications.
+Install the command and automatic Claude archival once, from this folder:
+
+```sh
+python3 token-stats --install
+```
+
+Open a new terminal, then run this from any folder:
+
+```sh
+token-stats
+```
+
+Each launch retains Claude history, collects local details, fetches official
+Codex usage, validates all aggregates, and opens the refreshed almanac in your
+default browser. A failure stops the launch instead of opening stale data.
+The lightweight server runs on loopback, reuses its port until logout/restart,
+and serves only the HTML and two validated public JSON files. It writes no
+request logs. Keep this repository in place after installation.
+
+The installer adds `~/.local/bin` to your zsh PATH and registers the user
+LaunchAgent `com.tonytang.token-stats`. It archives Claude daily at noon in the
+Mac's local time and when loaded at login; no Codex app, browser, or model run
+is needed. A scheduled run missed during sleep runs after wake. If the Mac is
+off or you are logged out, collection resumes when you log in. The job reads
+all surviving Claude logs, so you do not need to check usage every day.
+It saves only validated daily per-model aggregates, with diagnostics discarded.
+Background and interactive runs share a lock to protect the archive.
+
+Without installing, `python3 token-stats` refreshes and opens the page.
+For a data-only refresh:
+
+```sh
+python3 collect.py --timezone Europe/London --archive-baselines && python3 fetch_usage.py && python3 check_output.py
+```
+
+## Data sources
+
+- **Codex profile:** `fetch_usage.py` calls the local `codex app-server` method
+  `account/usage/read`, using its existing login. It writes `codex_usage.json`
+  containing only `lifetimeTokens`, `peakDailyTokens`, and `dailyUsageBuckets`
+  with `startDate` and `tokens`. These official counts supply Codex's contribution
+  to the grand total and daily plate. No conversation or model inference is started.
+- **Local detail:** `collect.py` writes `stats.json` from Claude Code and Codex
+  logs. Claude's contribution includes retained history. Model and effort tables
+  show shares **of local logs since 23 Jul 2026** for the current data, separate
+  from official totals. Local Codex counts are never added to the official total.
+- **Antigravity:** `collect.py` reads only each conversation's
+  `~/.gemini/antigravity/brain/<id>/.system_generated/logs/transcript.jsonl`.
+  Each usage row is one model call (`input_tokens`, `output_tokens`,
+  `cache_read_tokens`, `model`, `created_at`); output includes thinking and
+  cache writes are zero. `transcript_full.jsonl` and the `chunks/` folders
+  repeat the same calls and are never read. A call is collapsed only when its
+  conversation, step, time, model and counts all match, so retried steps count
+  each distinct call. The model's effort suffix (for example `-xhigh`) becomes
+  its effort label; Gemini models must match an explicit codename allowlist.
+  Antigravity has no official usage service, so its local counts are its total;
+  they are not retained once Antigravity deletes a conversation.
+- **Effort:** Claude assistant records supply `effort`; Codex turn contexts
+  supply `payload.effort` (or
+  `payload.collaboration_mode.settings.reasoning_effort`). Counted responses
+  contribute once to `effort_totals`. Codex contexts are joined by session and
+  turn, including contexts appearing later in a log. Only approved effort
+  labels are exported; missing or unrecognized labels become `unknown`.
+  Effort counts cover currently surviving logs, with their own share denominator.
+  The `effort_daily` rows add the local date to those same deduplicated counters;
+  their sums must reconcile with `effort_totals`. Retained Claude model history
+  does not manufacture missing effort history.
+
+## Retain Claude history
+
+Each collection saves validated daily per-model Claude counters in the local,
+Git-ignored `claude_archive.json`. The first run also retains Claude aggregates
+already present in `stats.json`. The published `stats.json` includes this history,
+so the page needs no access to the archive.
+
+For each date, merging selects one complete per-model snapshot: fresh rows
+replace retained rows when their daily total is at least as large; otherwise
+the retained day stays. Equal totals prefer fresh model attribution. Overlapping
+days are never added, and counters from different snapshots are never combined.
+Repeated runs do not increase totals, and deleting logs cannot lower a retained
+daily total. These are the largest observed daily snapshots, not an event ledger:
+they cannot recover usage deleted before collection, or exactly combine partial
+old logs with late additions. Automatic archival must run before logs are
+removed; it cannot recover history already deleted before collection. Keep the
+same timezone and retain a backup of this aggregate archive.
+The archive stores no message IDs, source paths, or conversation content.
+It retains model totals; effort breakdowns remain current-log data.
+
+Official dates are preserved as returned by the service. A missing bucket
+contributes no recorded tokens to that day's combined dot; the current day's
+official count may be absent. The plate shows recorded usage, not a guarantee
+of complete daily coverage. Local log dates use Europe/London, including daylight
+saving time. The official interface does not provide model, effort, or
+input/output/cache breakdowns. Curiosities use the displayed grand total, including
+cache reads, with the stated illustrative length and book-copy conversions.
+See the [official usage interface documentation](https://learn.chatgpt.com/docs/app-server#7-token-usage-chatgpt).
+
+## Privacy and validation
+
+The account fetcher keeps raw protocol responses in memory, suppresses server
+stderr, and exports only the allowed counts and dates. Credentials, headers,
+account identifiers, and other response fields are never printed or exported.
+A failed fetch leaves the previous official data file intact.
+
+The collector reads `~/.claude/projects/`, `~/.codex/sessions/`, and
+Antigravity transcripts under `~/.gemini/antigravity/brain/` read-only.
+`--archive-baselines` also reads `~/.codex/archived_sessions/` to check inherited
+fork balances; archive-only Codex usage is excluded. Prompts, responses, code, project
+names, source paths, and message identifiers are never printed or exported.
+Models must match an explicit provider-identifier allowlist or become `unknown`.
+
+Claude message/request IDs deduplicate resumed copies. Codex files retain their
+first session identity; modern per-turn records take precedence over legacy
+usage for the same turns, response IDs deduplicate copies, and inherited fork
+balances are excluded. Codex detail and effort remain limited to surviving logs.
+
+Local input, output, cache-read, and cache-write counters are disjoint; input
+excludes cached input, output includes reasoning, and Codex cache writes are
+zero when unreported. Local totals sum these counters.
+
+Both scripts validate before atomically replacing their output. Run
+`check_output.py` to validate both public files and the local Claude archive
+(when present): unexpected keys, invalid
+dates, duplicate JSON keys or buckets, arbitrary strings, negative counts,
+noninteger counts, and nonfinite numbers fail with fixed errors that reveal no
+source data. Local totals must also reconcile. Official daily sums are not
+required to equal lifetime usage because their coverage can differ.
+
+Run the synthetic accounting, protocol, and privacy tests with:
+
+```sh
+python3 -B -m unittest -q test_collect test_usage test_almanac test_launcher
+```
+
+Tests use no personal logs or live account requests, including synthetic archive
+overlap/deletion and effort-attribution cases. `.gitignore` allows only this
+README, itself, the scripts/tests, HTML, and the two public aggregate JSON files.
+`claude_archive.json` and the launcher's numeric port and lock files remain local
+and ignored. The local server never serves them.
+The almanac tests execute the page's actual Easter-egg JavaScript using Node.js
+when available, or macOS's built-in JavaScript runtime; no packages are needed.
+
+## Publish with GitHub Pages
+
+Refresh and validate the data first. Create an empty GitHub repository, then
+replace `YOUR_USERNAME` and `YOUR_REPOSITORY` below (omit `remote add` if set):
+
+```sh
+git add .gitignore collect.py fetch_usage.py check_output.py token-stats test_collect.py test_usage.py test_almanac.py test_launcher.py index.html stats.json codex_usage.json README.md
+git commit -m "Add personal token usage showcase"
+git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+git push -u origin codex/almanac
+```
+
+In **Settings → Pages**, choose **Deploy from a branch**, select
+**codex/almanac** and **/(root)**, then save. GitHub shows the published URL.
+No build or workflow is needed. See
+[GitHub's publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+To update, run the refresh command locally, commit the two updated aggregate
+JSON files, and push. The aggregates become public; raw logs and credentials
+stay on your computer. Never force-add them to Git.
