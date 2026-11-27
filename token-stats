@@ -7,6 +7,7 @@ import os
 import plistlib
 import subprocess
 import sys
+import threading
 import time
 from collections import defaultdict
 from contextlib import contextmanager
@@ -72,7 +73,24 @@ def refresh(directory, home):
         run_quiet([sys.executable, "-B", str(directory / script), *args], directory, message)
 
 
-def page_handler(directory):
+SERVER_CODE = ("token-stats", "check_output.py", "collect.py")
+
+
+def code_fingerprint(directory):
+    """Identify the code a server loaded; a running server never reloads it."""
+    result = []
+    for name in SERVER_CODE:
+        try:
+            status = (directory / name).stat()
+            result.append((name, status.st_mtime_ns, status.st_size))
+        except OSError:
+            result.append((name, None, None))
+    return tuple(result)
+
+
+def page_handler(directory, fingerprint=None):
+    loaded = code_fingerprint(directory) if fingerprint is None else fingerprint
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass  # URLs, headers, and client errors never reach a log.
@@ -82,6 +100,13 @@ def page_handler(directory):
                 route = urlsplit(self.path).path
                 mime = "application/json"
                 if route == "/.token-stats-health":
+                    if code_fingerprint(directory) != loaded:
+                        # Updated code may accept data this server rejects.
+                        # Retire so the launcher starts a server with new code.
+                        self.send_response(503)
+                        self.end_headers()
+                        threading.Thread(target=self.server.shutdown, daemon=True).start()
+                        return
                     body = b"1"
                 elif route in ("/", "/index.html"):
                     body = (directory / "index.html").read_bytes()

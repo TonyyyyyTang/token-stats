@@ -145,6 +145,23 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(handler.wfile.getvalue(), b"")
         handler.send_response.assert_not_called()
 
+    def test_server_retires_after_its_code_changes(self):
+        handler = self.request("/.token-stats-health")
+        handler.send_response.assert_called_once_with(200)
+        self.assertEqual(handler.wfile.getvalue(), b"1")
+        stale = object.__new__(launcher.page_handler(self.site, (("token-stats", 0, 0),)))
+        stale.path, stale.wfile = "/.token-stats-health", io.BytesIO()
+        stale.send_response, stale.send_header, stale.end_headers = Mock(), Mock(), Mock()
+        stale.server = Mock()
+        stale.do_GET()
+        stale.send_response.assert_called_once_with(503)
+        self.assertEqual(stale.wfile.getvalue(), b"")
+        for _ in range(50):
+            if stale.server.shutdown.called:
+                break
+            launcher.time.sleep(.01)
+        stale.server.shutdown.assert_called_once_with()
+
     def test_existing_server_is_reused(self):
         with patch.object(launcher, "server_url", return_value="http://127.0.0.1:1234"), \
                 patch.object(launcher.subprocess, "Popen") as spawn:
