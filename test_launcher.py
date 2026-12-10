@@ -77,6 +77,16 @@ class LauncherTests(unittest.TestCase):
         launcher.archive_claude(self.site, self.home)
         self.assertEqual(load_claude_archive(self.site / "claude_archive.json"), expected)
 
+    def test_archive_includes_every_claude_account(self):
+        self.fresh("2026-01-02", 6)
+        self.logs = self.home / ".claude-uni/projects"
+        self.logs.mkdir(parents=True)
+        self.fresh("2026-01-03", 10)
+        launcher.archive_claude(self.site, self.home)
+        self.assertEqual(load_claude_archive(self.site / "claude_archive.json"), {"daily": [
+            row("2026-01-02", 6), row("2026-01-03", 10),
+        ]})
+
     def test_failed_refresh_preserves_archive_and_never_opens_page(self):
         self.fresh("2026-01-03", 10)
         with patch.object(launcher, "run_quiet", side_effect=[

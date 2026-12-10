@@ -80,7 +80,12 @@ python3 collect.py --timezone Europe/London --archive-baselines && python3 fetch
   with `startDate` and `tokens`. These official counts supply Codex's contribution
   to the grand total and daily plate. No conversation or model inference is started.
 - **Local detail:** `collect.py` writes `stats.json` from Claude Code and Codex
-  logs. Claude's contribution includes retained history. Model and effort tables
+  logs. Claude Code usage from every local account is one `claude` agent: the
+  default account's `~/.claude/projects/` (required) plus `projects/` in each
+  further config directory `~/.claude-<name>/` (for example `~/.claude-uni/`,
+  used by an account launched with `CLAUDE_CONFIG_DIR="$HOME/.claude-uni"`).
+  Symlinked config directories and roots that resolve to one already read are
+  skipped. Claude's contribution includes retained history. Model and effort tables
   show shares **of local logs since 23 Jul 2026** for the current data, separate
   from official totals. Local Codex counts are never added to the official total.
 - **Antigravity:** `collect.py` reads only each conversation's
@@ -104,10 +109,19 @@ python3 collect.py --timezone Europe/London --archive-baselines && python3 fetch
   The `effort_daily` rows add the local date to those same deduplicated counters;
   their sums must reconcile with `effort_totals`. Retained Claude model history
   does not manufacture missing effort history.
+- **Claude accounts:** `account_totals` splits those same surviving, deduplicated
+  Claude records by account under fixed labels: `personal` (`~/.claude/`),
+  `school` (`~/.claude-uni/`) and `other` (any further `~/.claude-<name>/`).
+  Config directory names are never exported. A message found in more than one
+  account's root counts once, for the default account. Its sum must equal
+  Claude's `effort_totals`; retained history has no account. The page names
+  non-default accounts' tokens in the grand-total sentence and, when more than
+  one account has usage, adds a "Claude Code, by account" list under By Model.
 
 ## Retain Claude history
 
-Each collection saves validated daily per-model Claude counters in the local,
+Each collection, and the launcher's daily archival, saves validated daily
+per-model Claude counters, from all Claude accounts combined, in the local,
 Git-ignored `claude_archive.json`. The first run also retains Claude aggregates
 already present in `stats.json`. The published `stats.json` includes this history,
 so the page needs no access to the archive.
@@ -141,16 +155,17 @@ stderr, and exports only the allowed counts and dates. Credentials, headers,
 account identifiers, and other response fields are never printed or exported.
 A failed fetch leaves the previous official data file intact.
 
-The collector reads `~/.claude/projects/`, `~/.codex/sessions/`, and
+The collector reads `~/.claude/projects/`, every `~/.claude-<name>/projects/`,
+`~/.codex/sessions/`, and
 Antigravity transcripts under `~/.gemini/antigravity/brain/` read-only.
 `--archive-baselines` also reads `~/.codex/archived_sessions/` to check inherited
 fork balances; archive-only Codex usage is excluded. Prompts, responses, code, project
 names, source paths, and message identifiers are never printed or exported.
 Models must match an explicit provider-identifier allowlist or become `unknown`.
 
-Claude message/request IDs deduplicate resumed copies. Codex files retain their
-first session identity; modern per-turn records take precedence over legacy
-usage for the same turns, response IDs deduplicate copies, and inherited fork
+Claude message/request IDs deduplicate resumed copies, including copies in
+another account's root. Codex files retain their first session identity;
+modern per-turn records take precedence over legacy usage for the same turns, response IDs deduplicate copies, and inherited fork
 balances are excluded. Codex detail and effort remain limited to surviving logs.
 
 Local input, output, cache-read, and cache-write counters are disjoint; input

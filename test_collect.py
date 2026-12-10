@@ -140,6 +140,112 @@ class CollectorTests(unittest.TestCase):
         self.write(self.claude_root, "usage.jsonl", [record])
         self.assertEqual(self.result()["totals"]["grand"]["cache_write"], 4)
 
+    def second_account(self):
+        root = self.root / "claude-uni"
+        root.mkdir()
+        return root
+
+    def test_claude_second_account_is_added_to_claude_totals(self):
+        school = self.second_account()
+        self.write(self.claude_root, "personal.jsonl", [claude()])
+        self.write(school, "school.jsonl", [claude("school", "school-request", amount=20)])
+        result = collect.collect([("personal", self.claude_root), ("school", school)],
+                                 self.codex_root, self.timezone)
+        self.assertEqual(result["totals"]["agents"], [{
+            "agent": "claude", "input": 30, "output": 4, "cache_read": 6,
+            "cache_write": 8, "total": 48,
+        }])
+        self.assertEqual(len(result["daily"]), 1)
+        self.assertEqual(result["account_totals"], [
+            {"agent": "claude", "account": "personal", "input": 10, "output": 2,
+             "cache_read": 3, "cache_write": 4, "total": 19},
+            {"agent": "claude", "account": "school", "input": 20, "output": 2,
+             "cache_read": 3, "cache_write": 4, "total": 29},
+        ])
+
+    def test_claude_message_copied_between_accounts_counts_once(self):
+        school = self.second_account()
+        self.write(self.claude_root, "personal.jsonl", [claude(amount=5)])
+        # A copy may keep only one of the two identities and a later counter.
+        self.write(school, "copied.jsonl", [claude(request=None, amount=10, effort="high")])
+        result = collect.collect([("personal", self.claude_root), ("school", school)],
+                                 self.codex_root, self.timezone)
+        self.assertEqual(result["totals"]["grand"]["total"], 19)
+        self.assertEqual(self.effort_totals(result), {("claude", "high"): 19})
+        # The copy stays with the account whose root was read first.
+        self.assertEqual([(row["account"], row["total"]) for row in result["account_totals"]],
+                         [("personal", 19)])
+
+    def test_claude_archive_retains_both_accounts(self):
+        school = self.second_account()
+        self.write(self.claude_root, "personal.jsonl", [claude()])
+        self.write(school, "school.jsonl", [claude("school", "school-request")])
+        roots = [("personal", self.claude_root), ("school", school)]
+        original = collect.collect(roots, self.codex_root, self.timezone)
+        archive = collect.archive_from_stats(original)
+        self.assertEqual(original["totals"]["grand"]["total"], 38)
+        merged = collect.collect(roots, self.codex_root, self.timezone, claude_history=archive)
+        self.assertEqual(merged, original)  # Re-running never adds the archive again.
+        (school / "school.jsonl").unlink()
+        retained = collect.collect(roots, self.codex_root, self.timezone, claude_history=archive)
+        self.assertEqual(retained["totals"]["grand"]["total"], 38)
+        # Retained history has no account; the split covers surviving logs only.
+        self.assertEqual([(row["account"], row["total"]) for row in retained["account_totals"]],
+                         [("personal", 19)])
+
+    def test_claude_roots_finds_extra_config_directories_safely(self):
+        home = self.root / "home"
+        default = home / ".claude/projects"
+        school = home / ".claude-uni/projects"
+        for path in (default, school, home / ".claude-empty"):
+            path.mkdir(parents=True)
+        (home / ".claude.json").write_text("{}", encoding="utf-8")
+        (home / ".claude-file").write_text("", encoding="utf-8")
+        (home / ".claude-alias").symlink_to(home / ".claude-uni")
+        (home / ".claude-same").mkdir()
+        (home / ".claude-same/projects").symlink_to(default)
+        (home / ".claude-work/projects").mkdir(parents=True)
+        self.assertEqual(collect.claude_roots(home), [
+            ("personal", default), ("school", school), ("other", home / ".claude-work/projects"),
+        ])
+
+    def test_claude_roots_keeps_requiring_the_default_root(self):
+        home = self.root / "home"
+        (home / ".claude-uni/projects").mkdir(parents=True)
+        roots = collect.claude_roots(home)
+        self.assertEqual(roots[0], ("personal", home / ".claude/projects"))
+        with self.assertRaises(collect.CollectionError):
+            collect.collect(roots, self.codex_root, self.timezone)
+
+    def test_claude_account_labels_are_an_allowlist(self):
+        with self.assertRaises(collect.CollectionError):
+            collect.collect([("uni", self.claude_root)], self.codex_root, self.timezone)
+
+    def test_account_totals_must_reconcile_with_live_claude_counters(self):
+        school = self.second_account()
+        self.write(self.claude_root, "personal.jsonl", [claude()])
+        self.write(school, "school.jsonl", [claude("school", "school-request")])
+        good = collect.collect([("personal", self.claude_root), ("school", school)],
+                               self.codex_root, self.timezone)
+        validate_stats(good)
+        mutations = [
+            lambda data: data["account_totals"][1].update(account="uni"),
+            lambda data: data["account_totals"][1].update(agent="codex"),
+            lambda data: data["account_totals"][1].update(path="private"),
+            lambda data: data["account_totals"].append(dict(data["account_totals"][0])),
+            lambda data: data["account_totals"].pop(),
+            lambda data: data["account_totals"][0].update(input=11, total=20),
+            lambda data: data.pop("effort_totals") and data.pop("effort_daily"),
+        ]
+        for mutate in mutations:
+            data = copy.deepcopy(good)
+            mutate(data)
+            with self.assertRaises(ValueError):
+                validate_stats(data)
+        older = copy.deepcopy(good)
+        del older["account_totals"]
+        validate_stats(older)  # Files written before accounts were split stay valid.
+
     def test_claude_missing_identity_fails(self):
         self.write(self.claude_root, "missing.jsonl", [claude(message=None, request=None)])
         with self.assertRaises(collect.CollectionError):
@@ -608,6 +714,8 @@ class CollectorTests(unittest.TestCase):
         })
         validate_stats(data)
         # Earlier exported schemas remain readable.
+        del data["account_totals"]
+        validate_stats(data)
         del data["effort_daily"]
         validate_stats(data)
         del data["effort_totals"]

@@ -23,8 +23,8 @@ LABEL = "com.tonytang.token-stats"
 sys.path.insert(0, str(DIRECTORY))
 
 from check_output import empty_counts, load_claude_archive, load_stats, load_usage
-from collect import (archive_from_stats, collect_claude, merge_claude_history,
-                     write_claude_archive)
+from collect import (archive_from_stats, claude_roots, collect_claude,
+                     merge_claude_history, write_claude_archive)
 
 
 class LauncherError(Exception):
@@ -40,7 +40,7 @@ def locked(directory):
 
 def archive_claude(directory, home):
     daily = defaultdict(empty_counts)
-    collect_claude(home / ".claude/projects", daily, ZoneInfo("Europe/London"))
+    collect_claude(claude_roots(home), daily, ZoneInfo("Europe/London"))
     stats, archive = directory / "stats.json", directory / "claude_archive.json"
     if stats.exists():
         merge_claude_history(daily, archive_from_stats(load_stats(stats)))

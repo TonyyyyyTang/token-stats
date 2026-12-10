@@ -14,7 +14,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from check_output import (
-    COUNTERS, EFFORTS, TOKEN_KEYS, empty_counts, load_claude_archive, load_stats,
+    ACCOUNTS, COUNTERS, EFFORTS, TOKEN_KEYS, empty_counts, load_claude_archive, load_stats,
     normalize_effort, normalize_model, validate_claude_archive, validate_stats,
 )
 
@@ -101,12 +101,55 @@ def merge_effort(first, second):
     return first
 
 
-def collect_claude(root, daily, timezone, effort_totals=None, effort_daily=None):
+# Public account labels by config directory. A directory's own name never
+# leaves this process; any further account is reported only as "other".
+CLAUDE_ACCOUNTS = {".claude": "personal", ".claude-uni": "school"}
+
+
+def claude_roots(home):
+    """Every Claude Code account's (label, transcript root), the default first.
+
+    A second account runs with ``CLAUDE_CONFIG_DIR=~/.claude-<name>``, so its
+    transcripts live in ``~/.claude-<name>/projects``. The default root is
+    required; others are read only when they are real directories (never
+    symlinks) and are not the same directory as a root already listed.
+    """
+    default = home / ".claude/projects"
+    result, seen = [("personal", default)], set()
+    if default.is_dir():
+        seen.add(default.resolve())
+    for config in sorted(home.glob(".claude-*")):
+        root = config / "projects"
+        if config.is_symlink() or root.is_symlink() or not root.is_dir():
+            continue
+        resolved = root.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        result.append((CLAUDE_ACCOUNTS.get(config.name, "other"), root))
+    return result
+
+
+def account_records(roots):
+    """Yield (account, record) from a root or from (account, root) pairs."""
+    if isinstance(roots, (str, os.PathLike)):
+        roots = [("personal", roots)]
+    for account, root in roots:
+        if account not in ACCOUNTS:
+            fail()
+        for _, record in records(Path(root)):
+            yield account, record
+
+
+def collect_claude(roots, daily, timezone, effort_totals=None, effort_daily=None,
+                   account_totals=None):
     # IDs and intermediate records stay in memory. Both IDs are aliases so a
-    # duplicate that omits one of them still joins the same usage record.
+    # duplicate that omits one of them still joins the same usage record, and
+    # a message copied into another account's root is still counted once, for
+    # the account whose root was read first (the default account's).
     aliases, groups = {}, {}
     next_group = 0
-    for _, record in records(root):
+    for account, record in account_records(roots):
         message = record.get("message")
         if not isinstance(message, dict) or message.get("role") != "assistant":
             continue
@@ -139,7 +182,7 @@ def collect_claude(root, daily, timezone, effort_totals=None, effort_daily=None)
         if not matches:
             group = next_group
             next_group += 1
-            groups[group] = [timestamp, model, counts, set(ids), effort]
+            groups[group] = [timestamp, model, counts, set(ids), effort, account]
         else:
             group = min(matches)
             for other in matches - {group}:
@@ -164,9 +207,14 @@ def collect_claude(root, daily, timezone, effort_totals=None, effort_daily=None)
             target[4] = merge_effort(target[4], effort)
         for key in groups[group][3]:
             aliases[key] = group
-    for timestamp, model, counts, _, effort in groups.values():
+    for timestamp, model, counts, _, effort, account in groups.values():
         add(daily, timestamp, "claude", model, counts, timezone,
             effort_totals, effort, effort_daily)
+        if account_totals is not None and any(counts):
+            row = account_totals[("claude", account)]
+            for key, value in zip(TOKEN_KEYS, counts):
+                row[key] += value
+            row["total"] += sum(counts)
 
 
 def codex_counts(value):
@@ -533,7 +581,8 @@ def collect(claude_root, codex_root, timezone, archive_root=None, notices=None,
     daily = defaultdict(empty_counts)
     effort_totals = defaultdict(empty_counts)
     effort_daily = defaultdict(empty_counts)
-    collect_claude(claude_root, daily, timezone, effort_totals, effort_daily)
+    account_totals = defaultdict(empty_counts)
+    collect_claude(claude_root, daily, timezone, effort_totals, effort_daily, account_totals)
     collect_codex(codex_root, daily, timezone, archive_root, notices, effort_totals, effort_daily)
     if antigravity_root is not None:
         collect_antigravity(antigravity_root, daily, timezone, effort_totals, effort_daily)
@@ -554,6 +603,9 @@ def collect(claude_root, codex_root, timezone, archive_root=None, notices=None,
     ], "effort_daily": [
         {"date": day, "agent": agent, "effort": effort, **counts}
         for (day, agent, effort), counts in sorted(effort_daily.items())
+    ], "account_totals": [
+        {"agent": agent, "account": account, **counts}
+        for (agent, account), counts in sorted(account_totals.items())
     ], "totals": {
         "agents": [{"agent": key, **value} for key, value in sorted(agents.items())],
         "models": [{"model": key, **value} for key, value in sorted(models.items())],
@@ -615,7 +667,7 @@ def main():
         for (day, _, model), counts in sorted(history.items())
     ]}
     notices = set()
-    data = collect(home / ".claude/projects", home / ".codex/sessions", timezone,
+    data = collect(claude_roots(home), home / ".codex/sessions", timezone,
                    archives, notices, retained, home / ".gemini/antigravity/brain")
     write_claude_archive(archive_from_stats(data), archive_path)
     write_stats(data, stats_path)

@@ -157,7 +157,7 @@
   <section class="grand" aria-labelledby="grand-label">
     <div class="grand-label" id="grand-label">The Grand Total</div>
     <div class="grand-number" id="grand-total">0</div>
-    <p class="grand-copy">tokens, of which <strong id="codex-total">0</strong> were spent with Codex<sup>†</sup>, <strong id="claude-total">0</strong> with Claude Code<sup>‡</sup> and <strong id="antigravity-total">0</strong> with Antigravity<sup>‡</sup>.</p>
+    <p class="grand-copy">tokens, of which <strong id="codex-total">0</strong> were spent with Codex<sup>†</sup>, <strong id="claude-total">0</strong> with Claude Code<sup>‡</sup><span id="claude-accounts"></span> and <strong id="antigravity-total">0</strong> with Antigravity<sup>‡</sup>.</p>
     <div class="split">
       <div class="split-bar" id="split-bar" role="img" aria-label="Tokens by agent">
         <div id="codex-split"></div><div id="claude-split"></div><div id="antigravity-split"></div>
@@ -363,6 +363,23 @@ function growthLegend(columns, today, index = columns.length - 1) {
   if (!column) return null;
   const lastDay = Math.min(Date.parse(column.date + 'T00:00:00Z') + 6 * 86400000, Date.parse(today + 'T00:00:00Z'));
   return { start:column.date, end:new Date(lastDay).toISOString().slice(0,10), values:column.values.slice() };
+}
+// Claude Code accounts by fixed public label, as check_output.py allows them.
+const accountNames = { personal:'Personal', school:'School', other:'Other' };
+function claudeAccounts(stats) {
+  const totals = new Map();
+  for (const row of stats.account_totals || []) {
+    if (row.agent !== 'claude' || !Object.hasOwn(accountNames, row.account) || totals.has(row.account)
+        || !Number.isSafeInteger(row.total) || row.total < 0) throw new Error('Invalid account row');
+    totals.set(row.account, row.total);
+  }
+  return Object.keys(accountNames).filter(account => totals.get(account) > 0)
+    .map(account => ({ account, name:accountNames[account], tokens:totals.get(account) }));
+}
+// Parts of the grand-total sentence naming every account but the default one.
+function accountPhrases(accounts) {
+  return accounts.filter(row => row.account !== 'personal').map((row, index) => [row.tokens,
+    (index ? '' : ' of them') + (row.account === 'other' ? ' on other accounts' : ' on the ' + row.name.toLowerCase() + ' account')]);
 }
 function growthRows(stats, usage, group) {
   if (!['model','effort','agent'].includes(group)) throw new Error('Invalid growth grouping');
@@ -683,7 +700,25 @@ function breakdowns(stats, type) {
       group.append(row);
     }
     container.append(group);
+    if (type === 'model' && agent === 'claude') accountGroup(stats, container);
   }
+}
+function accountGroup(stats, container) {
+  const accounts = claudeAccounts(stats);
+  if (accounts.length < 2) return;
+  const denominator = accounts.reduce((sum, row) => count(sum + count(row.tokens)), 0);
+  const group = node('div', 'group');
+  const heading = node('div', 'group-heading', names.claude + ', by account');
+  heading.append(node('sup', '', '‡'));
+  group.append(heading);
+  group.setAttribute('aria-label', names.claude + ' by account: shares of local logs currently available');
+  for (const row of accounts) {
+    const line = node('div', 'leader-row');
+    line.append(node('span', 'leader-name', row.name), node('span', 'leader'), node('span', 'leader-share', (100 * row.tokens / denominator).toFixed(1) + '%'));
+    title(line, fmt.format(row.tokens) + ' tokens; share of local Claude Code logs currently available.');
+    group.append(line);
+  }
+  container.append(group);
 }
 function roman(n) {
   let result = '';
@@ -705,6 +740,13 @@ async function start() {
     title($('grand-total'), grandTitle(grand));
     $('codex-total').textContent = fmt.format(codex);
     $('claude-total').textContent = fmt.format(claude);
+    const phrases = accountPhrases(claudeAccounts(stats));
+    if (phrases.length) {
+      const parts = [document.createTextNode(' (')];
+      phrases.forEach(([tokens, text], index) => parts.push(...(index ? [document.createTextNode(' and ')] : []), node('strong', '', fmt.format(count(tokens))), document.createTextNode(text)));
+      parts.push(document.createTextNode(')'));
+      $('claude-accounts').replaceChildren(...parts);
+    }
     $('antigravity-total').textContent = fmt.format(antigravity);
     const shares = { codex, claude, antigravity };
     const labels = [];

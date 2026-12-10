@@ -59,6 +59,23 @@ class AlmanacMathTests(unittest.TestCase):
             "Its digits sum to two.", "one hundred and thirty-five",
         ])
 
+    def test_claude_accounts_use_fixed_labels_and_phrases(self):
+        stats = {"account_totals": [
+            {"agent": "claude", "account": "school", "total": 7},
+            {"agent": "claude", "account": "personal", "total": 90},
+            {"agent": "claude", "account": "other", "total": 3},
+        ]}
+        self.assertEqual(self.evaluate(f"[claudeAccounts({json.dumps(stats)}), accountPhrases(claudeAccounts({json.dumps(stats)}))]"), [
+            [{"account": "personal", "name": "Personal", "tokens": 90},
+             {"account": "school", "name": "School", "tokens": 7},
+             {"account": "other", "name": "Other", "tokens": 3}],
+            [[7, " of them on the school account"], [3, " on other accounts"]],
+        ])
+        self.assertEqual(self.evaluate("[accountPhrases(claudeAccounts({})), accountPhrases(claudeAccounts({account_totals:[{agent:'claude',account:'personal',total:5}]}))]"), [[], []])
+        for bad in ("{agent:'claude',account:'uni',total:1}", "{agent:'codex',account:'school',total:1}",
+                    "{agent:'claude',account:'school',total:-1}"):
+            self.assertEqual(self.evaluate(f"(() => {{ try {{ claudeAccounts({{account_totals:[{bad}]}}); return 'accepted'; }} catch {{ return 'rejected'; }} }})()"), "rejected")
+
     def test_nearest_power_uses_numeric_distance_and_percentage_of_power(self):
         values = self.evaluate("[nearestPowerOfTwo(100),nearestPowerOfTwo(150),nearestPowerOfTwo(8),nearestPowerOfTwo(6),nearestPowerOfTwo(0)]")
         self.assertEqual(values, [

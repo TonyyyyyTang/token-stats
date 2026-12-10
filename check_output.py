@@ -13,6 +13,9 @@ COUNTERS = TOKEN_KEYS + ("total",)
 AGENTS = frozenset(("antigravity", "claude", "codex"))
 # Agents whose effort rows must account for every counted token.
 FULL_EFFORT_AGENTS = frozenset(("antigravity", "codex"))
+# Claude Code accounts, by fixed public label; never a directory name.
+ACCOUNTS = frozenset(("personal", "school", "other"))
+ACCOUNT_AGENTS = frozenset(("claude",))
 EFFORTS = frozenset(("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "unknown"))
 MAX_INTEGER = 2**53 - 1  # The display uses JavaScript numbers.
 ERROR = "Invalid aggregate statistics."
@@ -133,7 +136,7 @@ def validate_stats(data):
     if type(data) is not dict:
         _fail()
     _keys(data, ("daily", "totals") + tuple(
-        key for key in ("effort_totals", "effort_daily") if key in data))
+        key for key in ("effort_totals", "effort_daily", "account_totals") if key in data))
     _keys(data["totals"], ("agents", "models", "grand"))
     if type(data["daily"]) is not list:
         _fail()
@@ -246,6 +249,28 @@ def validate_stats(data):
             if effort_counts["total"] > counts["total"]:
                 _fail()
             if group[1] in FULL_EFFORT_AGENTS and effort_counts != counts:
+                _fail()
+
+    # Accounts split the same surviving, deduplicated Claude records that the
+    # effort rows count, so both breakdowns must reconcile exactly.
+    if "account_totals" in data:
+        if "effort_totals" not in data or type(data["account_totals"]) is not list:
+            _fail()
+        account_agents, seen = {}, set()
+        for row in data["account_totals"]:
+            _keys(row, ("agent", "account") + COUNTERS)
+            _counts(row)
+            agent, account = row["agent"], row["account"]
+            if type(agent) is not str or agent not in ACCOUNT_AGENTS:
+                _fail()
+            if type(account) is not str or account not in ACCOUNTS:
+                _fail()
+            if (agent, account) in seen or row["total"] == 0:
+                _fail()
+            seen.add((agent, account))
+            _add(account_agents.setdefault(agent, empty_counts()), row)
+        for agent in ACCOUNT_AGENTS:
+            if account_agents.get(agent, empty_counts()) != effort_agents.get(agent, empty_counts()):
                 _fail()
 
 
