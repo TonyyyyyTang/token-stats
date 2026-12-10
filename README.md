@@ -59,7 +59,8 @@ request logs. Keep this repository in place after installation.
 The installer adds `~/.local/bin` to your zsh PATH and registers the user
 LaunchAgent `com.tonytang.token-stats`. It archives Claude daily at noon in the
 Mac's local time and when loaded at login; no Codex app, browser, or model run
-is needed. A scheduled run missed during sleep runs after wake. If the Mac is
+is needed. With `--install --publish` it also refreshes and publishes the
+page's data (see *Publish automatically every day*). A scheduled run missed during sleep runs after wake. If the Mac is
 off or you are logged out, collection resumes when you log in. The job reads
 all surviving Claude logs, so you do not need to check usage every day.
 It saves only validated daily per-model aggregates, with diagnostics discarded.
@@ -211,6 +212,50 @@ In **Settings → Pages**, choose **Deploy from a branch**, select
 No build or workflow is needed. See
 [GitHub's publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-To update, run the refresh command locally, commit the two updated aggregate
-JSON files, and push. The aggregates become public; raw logs and credentials
-stay on your computer. Never force-add them to Git.
+To update by hand, run the refresh command locally, commit the two updated
+aggregate JSON files, and push. The aggregates become public; raw logs and
+credentials stay on your computer. Never force-add them to Git.
+
+### Publish automatically every day
+
+To let the background job publish too (opt-in), install with:
+
+```sh
+python3 token-stats --install --publish
+```
+
+The same LaunchAgent then runs `token-stats --daily-publish` at noon, at login
+and after a missed run during sleep. No terminal, Claude session, browser or
+model run is needed. Each run, under the shared lock:
+
+1. archives Claude history, runs `collect.py`, `fetch_usage.py` and
+   `check_output.py`, and reloads both files through the validator;
+2. if `stats.json` or `codex_usage.json` changed, commits only those two files
+   as `Daily stats YYYY-MM-DD` (Europe/London date), even if other changes
+   are staged;
+3. fetches `origin` and pushes to `main`.
+
+Safety rules:
+
+- A failed collection or validation publishes nothing.
+- A failed official fetch (for example, the Codex login has lapsed) keeps the
+  last valid `codex_usage.json`. `fetch_usage.py` replaces it only after a
+  complete, validated response, and it is validated again with the fresh local
+  data, so the Claude and Antigravity figures still publish while the Codex
+  figures stay at their last official values.
+- It publishes only from `main`, never during a merge or rebase, and pushes only
+  when every unpushed commit is a daily stats commit touching only those two
+  files. Your own unpushed commits stop the push until you push them; a remote
+  that has moved ahead stops it until you pull.
+- Offline or failed pushes keep the commit locally; the next run pushes it.
+
+Git runs as `/usr/bin/git` with prompts disabled, so authentication must come
+from the macOS keychain credential helper (`credential.helper osxkeychain`,
+Git's default on macOS). Push once from a terminal so the keychain holds a
+GitHub token; the background job reuses it.
+
+Each run appends one fixed status line to `~/Library/Logs/token-stats.log`
+(newest 500 lines kept), such as `Published daily stats.`, `No change to
+publish.` or `Push failed (offline or authentication); will retry next run.`
+It never records log content, paths or Git output. To stop publishing but keep
+archival, run `python3 token-stats --install` again.

@@ -215,5 +215,144 @@ class LauncherTests(unittest.TestCase):
         run.assert_not_called()
 
 
+class PublishTests(unittest.TestCase):
+    """Synthetic repositories only: a local bare remote, never a network service."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.remote = self.root / "remote.git"
+        self.repo = self.root / "repo"
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.run_git(self.root, "init", "--quiet", "--bare", "--initial-branch=main", str(self.remote))
+        self.run_git(self.root, "init", "--quiet", "--initial-branch=main", str(self.repo))
+        for key, value in (("user.name", "Synthetic"), ("user.email", "synthetic@example.invalid"),
+                           ("commit.gpgsign", "false")):
+            self.run_git(self.repo, "config", key, value)
+        self.run_git(self.repo, "remote", "add", "origin", str(self.remote))
+        for name in ("stats.json", "codex_usage.json", "index.html"):
+            (self.repo / name).write_text(name + " v1\n", encoding="utf-8")
+        self.run_git(self.repo, "add", ".")
+        self.run_git(self.repo, "commit", "--quiet", "-m", "Initial")
+        self.run_git(self.repo, "push", "--quiet", "origin", "main")
+
+    def run_git(self, directory, *args):
+        return subprocess.run([launcher.GIT, *args], cwd=directory, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def remote_files(self, *names):
+        return {name: self.run_git(self.remote, "show", "main:" + name) for name in names}
+
+    def test_commits_and_pushes_only_published_aggregates(self):
+        (self.repo / "stats.json").write_text("stats.json v2\n", encoding="utf-8")
+        (self.repo / "index.html").write_text("index.html local edit\n", encoding="utf-8")
+        self.run_git(self.repo, "add", "index.html")  # Even staged work stays out.
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02"), "Published daily stats.")
+        self.assertEqual(self.run_git(self.remote, "log", "-1", "--format=%s", "main"),
+                         "Daily stats 2026-01-02")
+        self.assertEqual(self.run_git(self.remote, "diff-tree", "--no-commit-id", "--name-only",
+                                      "-r", "main"), "stats.json")
+        self.assertEqual(self.remote_files("stats.json", "index.html"),
+                         {"stats.json": "stats.json v2", "index.html": "index.html v1"})
+        self.assertEqual(self.run_git(self.repo, "diff", "--cached", "--name-only"), "index.html")
+
+    def test_nothing_changed_makes_no_commit(self):
+        head = self.run_git(self.repo, "rev-parse", "HEAD")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02"), "No change to publish.")
+        self.assertEqual(self.run_git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_other_unpushed_commits_stop_the_push(self):
+        (self.repo / "index.html").write_text("index.html v2\n", encoding="utf-8")
+        self.run_git(self.repo, "commit", "--quiet", "-am", "Unpushed page work")
+        (self.repo / "codex_usage.json").write_text("codex_usage.json v2\n", encoding="utf-8")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02"),
+                         "Skipped push: other local commits are unpushed; push them yourself.")
+        self.assertEqual(self.run_git(self.remote, "log", "-1", "--format=%s", "main"), "Initial")
+        self.assertEqual(self.run_git(self.repo, "log", "-1", "--format=%s"), "Daily stats 2026-01-02")
+
+    def test_offline_commit_is_pushed_by_a_later_run(self):
+        self.run_git(self.repo, "remote", "set-url", "origin", str(self.root / "missing.git"))
+        (self.repo / "stats.json").write_text("stats.json v2\n", encoding="utf-8")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02"),
+                         "Committed daily stats; offline or unreachable, will push next run.")
+        self.run_git(self.repo, "remote", "set-url", "origin", str(self.remote))
+        self.assertEqual(launcher.publish(self.repo, "2026-01-03"), "Published daily stats.")
+        self.assertEqual(self.remote_files("stats.json"), {"stats.json": "stats.json v2"})
+
+    def test_diverged_remote_or_other_branch_is_left_alone(self):
+        other = self.root / "other"
+        self.run_git(self.root, "clone", "--quiet", str(self.remote), str(other))
+        for key, value in (("user.name", "Synthetic"), ("user.email", "synthetic@example.invalid"),
+                           ("commit.gpgsign", "false")):
+            self.run_git(other, "config", key, value)
+        (other / "index.html").write_text("index.html remote\n", encoding="utf-8")
+        self.run_git(other, "commit", "--quiet", "-am", "Remote work")
+        self.run_git(other, "push", "--quiet", "origin", "main")
+        (self.repo / "stats.json").write_text("stats.json v2\n", encoding="utf-8")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02"),
+                         "Skipped push: origin/main has commits this clone lacks; pull, then push.")
+        self.assertEqual(self.run_git(self.remote, "log", "-1", "--format=%s", "main"), "Remote work")
+        self.run_git(self.repo, "switch", "--quiet", "-c", "feature")
+        (self.repo / "stats.json").write_text("stats.json v3\n", encoding="utf-8")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-03"),
+                         "Skipped publishing: the repository is not on main.")
+
+    def test_failed_official_fetch_keeps_last_file_and_still_publishes(self):
+        steps = []
+
+        def quiet(args, directory, message, timeout=300):
+            steps.append(Path(args[2]).name)
+            if steps[-1] == "fetch_usage.py":
+                raise launcher.LauncherError(message)
+
+        with patch.object(launcher, "archive_claude"), \
+                patch.object(launcher, "run_quiet", side_effect=quiet), \
+                patch.object(launcher, "load_stats"), patch.object(launcher, "load_usage"), \
+                patch.object(launcher, "publish", return_value="Published daily stats.") as publish:
+            launcher.daily_publish(self.repo, self.home)
+        self.assertEqual(steps, ["collect.py", "fetch_usage.py", "check_output.py"])
+        publish.assert_called_once()
+        log = (self.home / "Library/Logs/token-stats.log").read_text(encoding="utf-8").splitlines()
+        self.assertTrue(log[0].endswith("Official Codex usage unavailable; kept the last valid file."))
+        self.assertTrue(log[1].endswith("Published daily stats."))
+
+    def test_failed_collection_or_validation_publishes_nothing_and_logs_fixed_text(self):
+        for failing in ("collect.py", "check_output.py"):
+            with self.subTest(failing=failing):
+                def quiet(args, directory, message, timeout=300):
+                    if Path(args[2]).name == failing:
+                        raise launcher.LauncherError(message)
+
+                with patch.object(launcher, "archive_claude"), \
+                        patch.object(launcher, "run_quiet", side_effect=quiet), \
+                        patch.object(launcher, "publish") as publish:
+                    with self.assertRaises(launcher.LauncherError):
+                        launcher.daily_publish(self.repo, self.home)
+                publish.assert_not_called()
+                last = (self.home / "Library/Logs/token-stats.log").read_text().splitlines()[-1]
+                self.assertTrue(last.endswith("nothing was published."))
+
+    def test_log_keeps_only_recent_fixed_lines(self):
+        for index in range(launcher.LOG_LINES + 20):
+            launcher.log_event(self.home, "Synthetic event.")
+        lines = (self.home / "Library/Logs/token-stats.log").read_text().splitlines()
+        self.assertEqual(len(lines), launcher.LOG_LINES)
+
+    def test_install_publish_is_opt_in_and_reversible(self):
+        site = self.root / "site"
+        site.mkdir()
+        (site / "token-stats").touch()
+        job = self.home / "Library/LaunchAgents" / (launcher.LABEL + ".plist")
+        with patch.object(launcher.subprocess, "run"):
+            launcher.install(site, self.home)
+            self.assertEqual(plistlib.loads(job.read_bytes())["ProgramArguments"][-1], "--archive-claude")
+            launcher.install(site, self.home, publishing=True)
+            self.assertEqual(plistlib.loads(job.read_bytes())["ProgramArguments"][-1], "--daily-publish")
+            launcher.install(site, self.home)
+            self.assertEqual(plistlib.loads(job.read_bytes())["ProgramArguments"][-1], "--archive-claude")
+
+
 if __name__ == "__main__":
     unittest.main()

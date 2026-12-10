@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from collections import defaultdict
+from datetime import datetime
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -71,6 +72,128 @@ def refresh(directory, home):
         ("check_output.py", [], "Validation failed; the page was not opened."),
     ):
         run_quiet([sys.executable, "-B", str(directory / script), *args], directory, message)
+
+
+PUBLISHED = ("stats.json", "codex_usage.json")
+GIT = "/usr/bin/git"
+LOG_LINES = 500
+
+
+def log_event(home, message):
+    """Append one fixed message to a short local log; never source data."""
+    path = home / "Library/Logs/token-stats.log"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()[-(LOG_LINES - 1):]
+    except OSError:
+        lines = []
+    lines.append(datetime.now(ZoneInfo("Europe/London")).strftime("%Y-%m-%d %H:%M:%S %Z ") + message)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def git(directory, *args, timeout=60):
+    """Run Git without prompts; its output is used, never printed or logged."""
+    environment = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    try:
+        return subprocess.run([GIT, *args], cwd=directory, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=timeout,
+                              env=environment)
+    except Exception:
+        return subprocess.CompletedProcess([GIT, *args], 1, "", "")
+
+
+def git_text(directory, *args):
+    result = git(directory, *args)
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def refresh_data(directory, home):
+    """Archive, collect and validate; a failed official fetch keeps the old file.
+
+    fetch_usage.py replaces codex_usage.json only after validating a complete
+    response, so the previous official counts stay intact and are validated
+    again, with the fresh local data, before anything is published.
+    """
+    archive_claude(directory, home)
+    python = [sys.executable, "-B"]
+    run_quiet([*python, str(directory / "collect.py"), "--timezone", "Europe/London",
+               "--archive-baselines"], directory, "Local collection failed; nothing was published.")
+    try:
+        run_quiet([*python, str(directory / "fetch_usage.py")], directory, "")
+        fetched = True
+    except LauncherError:
+        fetched = False
+    run_quiet([*python, str(directory / "check_output.py")], directory,
+              "Validation failed; nothing was published.")
+    try:
+        load_stats(directory / "stats.json")
+        load_usage(directory / "codex_usage.json")
+    except Exception:
+        raise LauncherError("Validation failed; nothing was published.") from None
+    return fetched
+
+
+def publish(directory, today):
+    """Commit only the two validated aggregates to main and push them.
+
+    Only commits that touch nothing but the published aggregates are pushed;
+    any other unpushed local work stops the push, so it is never published
+    behind its author's back. Returns a fixed status message.
+    """
+    if git_text(directory, "rev-parse", "--abbrev-ref", "HEAD") != "main":
+        return "Skipped publishing: the repository is not on main."
+    for name in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"):
+        marker = git_text(directory, "rev-parse", "--git-path", name)
+        if marker is None or (directory / marker).exists():
+            return "Skipped publishing: a Git operation is in progress."
+    status = git_text(directory, "status", "--porcelain", "--", *PUBLISHED)
+    if status is None:
+        return "Skipped publishing: Git status was unavailable."
+    committed = False
+    if status:
+        result = git(directory, "commit", "--quiet", "--no-verify", "-m", "Daily stats " + today,
+                     "--only", "--", *PUBLISHED)
+        if result.returncode != 0:
+            return "Publishing failed: the daily commit could not be made."
+        committed = True
+    if git(directory, "fetch", "--quiet", "origin", "main", timeout=120).returncode != 0:
+        return ("Committed daily stats; offline or unreachable, will push next run."
+                if committed else "Offline or unreachable; nothing new to publish.")
+    if git(directory, "merge-base", "--is-ancestor", "origin/main", "HEAD").returncode != 0:
+        return "Skipped push: origin/main has commits this clone lacks; pull, then push."
+    pending = git_text(directory, "rev-list", "origin/main..HEAD")
+    if pending is None:
+        return "Publishing failed: unpushed commits could not be listed."
+    if not pending:
+        return "No change to publish."
+    for commit in pending.split():
+        files = git_text(directory, "diff-tree", "--no-commit-id", "--name-only", "-r",
+                         "--no-renames", "--root", commit)
+        subject = git_text(directory, "log", "-1", "--format=%s", commit)
+        if (not files or not set(files.split()) <= set(PUBLISHED)
+                or not (subject or "").startswith("Daily stats ")):
+            return "Skipped push: other local commits are unpushed; push them yourself."
+    if git(directory, "push", "--quiet", "origin", "HEAD:refs/heads/main", timeout=180).returncode != 0:
+        return "Push failed (offline or authentication); will retry next run."
+    return "Published daily stats."
+
+
+def daily_publish(directory, home):
+    """The background job: refresh data, then publish it if anything changed."""
+    today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
+    try:
+        with locked(directory):
+            if not refresh_data(directory, home):
+                log_event(home, "Official Codex usage unavailable; kept the last valid file.")
+            log_event(home, publish(directory, today))
+    except LauncherError as error:
+        log_event(home, str(error))
+        raise
+    except Exception:
+        log_event(home, "Daily publishing failed; private details suppressed.")
+        raise
 
 
 SERVER_CODE = ("token-stats", "check_output.py", "collect.py")
@@ -189,18 +312,20 @@ def open_page(directory, home):
               "Data refreshed, but the browser could not be opened.", timeout=15)
 
 
-def install(directory, home):
+def install(directory, home, publishing=False):
     target = home / ".local/bin/token-stats"
     agent = home / "Library/LaunchAgents" / (LABEL + ".plist")
     shell_rc = home / ".zshrc"
     script = directory / "token-stats"
-    arguments = [sys.executable, "-B", str(script), "--archive-claude"]
+    mode = "--daily-publish" if publishing else "--archive-claude"
+    arguments = [sys.executable, "-B", str(script), mode]
     if target.exists() or target.is_symlink():
         if not target.is_symlink() or target.resolve() != script:
             raise LauncherError("An unrelated terminal command already exists; installation stopped.")
     if agent.exists():
         existing = plistlib.loads(agent.read_bytes())
-        if existing.get("Label") != LABEL or existing.get("ProgramArguments") != arguments:
+        known = [[sys.executable, "-B", str(script), job] for job in ("--archive-claude", "--daily-publish")]
+        if existing.get("Label") != LABEL or existing.get("ProgramArguments") not in known:
             raise LauncherError("An unrelated background job already exists; installation stopped.")
     marker = "# token-stats command"
     shell_text = shell_rc.read_text(encoding="utf-8") if shell_rc.exists() else ""
@@ -232,11 +357,15 @@ def main(argv=None):
     elif args == ["--archive-claude"]:
         with locked(DIRECTORY):
             archive_claude(DIRECTORY, Path.home())
-    elif args == ["--install"]:
-        install(DIRECTORY, Path.home())
-        print("Installed. Open a new terminal and run token-stats. Daily Claude archival is enabled.")
+    elif args == ["--daily-publish"]:
+        daily_publish(DIRECTORY, Path.home())
+    elif args in (["--install"], ["--install", "--publish"]):
+        publishing = args == ["--install", "--publish"]
+        install(DIRECTORY, Path.home(), publishing)
+        print("Installed. Open a new terminal and run token-stats. Daily Claude archival is enabled."
+              + (" Daily stats are also published to origin/main." if publishing else ""))
     elif args in (["-h"], ["--help"]):
-        print("Usage: token-stats [--install | --archive-claude]")
+        print("Usage: token-stats [--install [--publish] | --archive-claude | --daily-publish]")
     elif args:
         raise LauncherError("Invalid command arguments.")
     else:
