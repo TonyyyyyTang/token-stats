@@ -203,11 +203,11 @@ replace `YOUR_USERNAME` and `YOUR_REPOSITORY` below (omit `remote add` if set):
 git add .gitignore collect.py fetch_usage.py check_output.py token-stats test_collect.py test_usage.py test_almanac.py test_launcher.py index.html stats.json codex_usage.json README.md
 git commit -m "Add personal token usage showcase"
 git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-git push -u origin codex/almanac
+git push -u origin main
 ```
 
 In **Settings → Pages**, choose **Deploy from a branch**, select
-**codex/almanac** and **/(root)**, then save. GitHub shows the published URL.
+**main** and **/(root)**, then save. GitHub shows the published URL.
 No build or workflow is needed. See
 [GitHub's publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
