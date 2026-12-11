@@ -135,31 +135,49 @@ def refresh_data(directory, home):
     return fetched
 
 
-def publish(directory, today):
-    """Commit only the two validated aggregates to main and push them.
+# Prefixes of the commits this job makes; older daily commits may be unpushed.
+UPDATE_PREFIXES = ("Stats update ", "Daily stats ")
+# A run just after wake can start before the network is back.
+FETCH_RETRY_DELAYS = (15, 30)
+
+
+def commit_update(directory, stamp):
+    """Commit only the two validated aggregates on main, if they changed.
+
+    Returns (committed, None) or (False, fixed reason to stop publishing).
+    Runs under the shared lock, so the committed files are the validated ones.
+    """
+    if git_text(directory, "rev-parse", "--abbrev-ref", "HEAD") != "main":
+        return False, "Skipped publishing: the repository is not on main."
+    for name in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"):
+        marker = git_text(directory, "rev-parse", "--git-path", name)
+        if marker is None or (directory / marker).exists():
+            return False, "Skipped publishing: a Git operation is in progress."
+    status = git_text(directory, "status", "--porcelain", "--", *PUBLISHED)
+    if status is None:
+        return False, "Skipped publishing: Git status was unavailable."
+    if not status:
+        return False, None
+    result = git(directory, "commit", "--quiet", "--no-verify", "-m", "Stats update " + stamp,
+                 "--only", "--", *PUBLISHED)
+    if result.returncode != 0:
+        return False, "Publishing failed: the stats commit could not be made."
+    return True, None
+
+
+def push_updates(directory, committed):
+    """Push unpushed stats commits to origin/main; never force or rewrite.
 
     Only commits that touch nothing but the published aggregates are pushed;
     any other unpushed local work stops the push, so it is never published
     behind its author's back. Returns a fixed status message.
     """
-    if git_text(directory, "rev-parse", "--abbrev-ref", "HEAD") != "main":
-        return "Skipped publishing: the repository is not on main."
-    for name in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"):
-        marker = git_text(directory, "rev-parse", "--git-path", name)
-        if marker is None or (directory / marker).exists():
-            return "Skipped publishing: a Git operation is in progress."
-    status = git_text(directory, "status", "--porcelain", "--", *PUBLISHED)
-    if status is None:
-        return "Skipped publishing: Git status was unavailable."
-    committed = False
-    if status:
-        result = git(directory, "commit", "--quiet", "--no-verify", "-m", "Daily stats " + today,
-                     "--only", "--", *PUBLISHED)
-        if result.returncode != 0:
-            return "Publishing failed: the daily commit could not be made."
-        committed = True
-    if git(directory, "fetch", "--quiet", "origin", "main", timeout=120).returncode != 0:
-        return ("Committed daily stats; offline or unreachable, will push next run."
+    for delay in (0, *FETCH_RETRY_DELAYS):
+        time.sleep(delay)
+        if git(directory, "fetch", "--quiet", "origin", "main", timeout=120).returncode == 0:
+            break
+    else:
+        return ("Committed stats update; offline or unreachable, will push next run."
                 if committed else "Offline or unreachable; nothing new to publish.")
     if git(directory, "merge-base", "--is-ancestor", "origin/main", "HEAD").returncode != 0:
         return "Skipped push: origin/main has commits this clone lacks; pull, then push."
@@ -171,28 +189,40 @@ def publish(directory, today):
     for commit in pending.split():
         files = git_text(directory, "diff-tree", "--no-commit-id", "--name-only", "-r",
                          "--no-renames", "--root", commit)
-        subject = git_text(directory, "log", "-1", "--format=%s", commit)
+        subject = git_text(directory, "log", "-1", "--format=%s", commit) or ""
         if (not files or not set(files.split()) <= set(PUBLISHED)
-                or not (subject or "").startswith("Daily stats ")):
+                or not subject.startswith(UPDATE_PREFIXES)):
             return "Skipped push: other local commits are unpushed; push them yourself."
+    # A plain push: a rejected non-fast-forward is reported, never forced.
     if git(directory, "push", "--quiet", "origin", "HEAD:refs/heads/main", timeout=180).returncode != 0:
         return "Push failed (offline or authentication); will retry next run."
-    return "Published daily stats."
+    return "Published stats update."
+
+
+def publish(directory, stamp):
+    committed, stop = commit_update(directory, stamp)
+    return stop or push_updates(directory, committed)
 
 
 def daily_publish(directory, home):
-    """The background job: refresh data, then publish it if anything changed."""
-    today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
+    """The background job: refresh data, then publish it if anything changed.
+
+    Exactly one log line per run, so hourly runs stay readable.
+    """
+    stamp = datetime.now(ZoneInfo("Europe/London")).strftime("%Y-%m-%d %H:%M")
+    note = ""
     try:
         with locked(directory):
             if not refresh_data(directory, home):
-                log_event(home, "Official Codex usage unavailable; kept the last valid file.")
-            log_event(home, publish(directory, today))
+                note = " Official Codex usage unavailable; kept the last valid file."
+            committed, stop = commit_update(directory, stamp)
+        # The network step needs no lock: it reads only Git objects.
+        log_event(home, (stop or push_updates(directory, committed)) + note)
     except LauncherError as error:
-        log_event(home, str(error))
+        log_event(home, str(error) + note)
         raise
     except Exception:
-        log_event(home, "Daily publishing failed; private details suppressed.")
+        log_event(home, "Publishing failed; private details suppressed." + note)
         raise
 
 
@@ -338,7 +368,9 @@ def install(directory, home, publishing=False):
     agent.parent.mkdir(parents=True, exist_ok=True)
     agent.write_bytes(plistlib.dumps({
         "Label": LABEL, "ProgramArguments": arguments,
-        "RunAtLoad": True, "StartCalendarInterval": {"Hour": 12, "Minute": 0},
+        # Calendar intervals missed during sleep run once after wake.
+        "RunAtLoad": True,
+        "StartCalendarInterval": {"Minute": 0} if publishing else {"Hour": 12, "Minute": 0},
         "StandardOutPath": "/dev/null", "StandardErrorPath": "/dev/null",
     }))
     domain = f"gui/{os.getuid()}"
@@ -363,7 +395,7 @@ def main(argv=None):
         publishing = args == ["--install", "--publish"]
         install(DIRECTORY, Path.home(), publishing)
         print("Installed. Open a new terminal and run token-stats. Daily Claude archival is enabled."
-              + (" Daily stats are also published to origin/main." if publishing else ""))
+              + (" Stats are also published to origin/main every hour." if publishing else ""))
     elif args in (["-h"], ["--help"]):
         print("Usage: token-stats [--install [--publish] | --archive-claude | --daily-publish]")
     elif args:

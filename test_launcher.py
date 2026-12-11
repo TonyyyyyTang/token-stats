@@ -87,6 +87,17 @@ class LauncherTests(unittest.TestCase):
             row("2026-01-02", 6), row("2026-01-03", 10),
         ]})
 
+    def test_hourly_archival_follows_a_growing_day_without_adding_it_twice(self):
+        self.fresh("2026-01-02", 6)
+        launcher.archive_claude(self.site, self.home)
+        launcher.archive_claude(self.site, self.home)
+        self.assertEqual(load_claude_archive(self.site / "claude_archive.json"),
+                         {"daily": [row("2026-01-02", 6)]})
+        self.fresh("2026-01-02", 9)  # The same day, later: its record has grown.
+        launcher.archive_claude(self.site, self.home)
+        self.assertEqual(load_claude_archive(self.site / "claude_archive.json"),
+                         {"daily": [row("2026-01-02", 9)]})
+
     def test_failed_refresh_preserves_archive_and_never_opens_page(self):
         self.fresh("2026-01-03", 10)
         with patch.object(launcher, "run_quiet", side_effect=[
@@ -249,9 +260,9 @@ class PublishTests(unittest.TestCase):
         (self.repo / "stats.json").write_text("stats.json v2\n", encoding="utf-8")
         (self.repo / "index.html").write_text("index.html local edit\n", encoding="utf-8")
         self.run_git(self.repo, "add", "index.html")  # Even staged work stays out.
-        self.assertEqual(launcher.publish(self.repo, "2026-01-02"), "Published daily stats.")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02 13:00"), "Published stats update.")
         self.assertEqual(self.run_git(self.remote, "log", "-1", "--format=%s", "main"),
-                         "Daily stats 2026-01-02")
+                         "Stats update 2026-01-02 13:00")
         self.assertEqual(self.run_git(self.remote, "diff-tree", "--no-commit-id", "--name-only",
                                       "-r", "main"), "stats.json")
         self.assertEqual(self.remote_files("stats.json", "index.html"),
@@ -260,25 +271,45 @@ class PublishTests(unittest.TestCase):
 
     def test_nothing_changed_makes_no_commit(self):
         head = self.run_git(self.repo, "rev-parse", "HEAD")
-        self.assertEqual(launcher.publish(self.repo, "2026-01-02"), "No change to publish.")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02 13:00"), "No change to publish.")
         self.assertEqual(self.run_git(self.repo, "rev-parse", "HEAD"), head)
 
     def test_other_unpushed_commits_stop_the_push(self):
         (self.repo / "index.html").write_text("index.html v2\n", encoding="utf-8")
         self.run_git(self.repo, "commit", "--quiet", "-am", "Unpushed page work")
         (self.repo / "codex_usage.json").write_text("codex_usage.json v2\n", encoding="utf-8")
-        self.assertEqual(launcher.publish(self.repo, "2026-01-02"),
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02 13:00"),
                          "Skipped push: other local commits are unpushed; push them yourself.")
         self.assertEqual(self.run_git(self.remote, "log", "-1", "--format=%s", "main"), "Initial")
-        self.assertEqual(self.run_git(self.repo, "log", "-1", "--format=%s"), "Daily stats 2026-01-02")
+        self.assertEqual(self.run_git(self.repo, "log", "-1", "--format=%s"), "Stats update 2026-01-02 13:00")
 
-    def test_offline_commit_is_pushed_by_a_later_run(self):
+    def test_offline_commits_are_pushed_by_a_later_run_without_rewriting(self):
         self.run_git(self.repo, "remote", "set-url", "origin", str(self.root / "missing.git"))
         (self.repo / "stats.json").write_text("stats.json v2\n", encoding="utf-8")
-        self.assertEqual(launcher.publish(self.repo, "2026-01-02"),
-                         "Committed daily stats; offline or unreachable, will push next run.")
+        # A commit left by the older daily job is still recognized as a stats update.
+        self.run_git(self.repo, "commit", "--quiet", "-m", "Daily stats 2026-01-01", "--", "stats.json")
+        (self.repo / "stats.json").write_text("stats.json v3\n", encoding="utf-8")
+        with patch.object(launcher.time, "sleep") as sleep:
+            self.assertEqual(launcher.publish(self.repo, "2026-01-02 13:00"),
+                             "Committed stats update; offline or unreachable, will push next run.")
+        self.assertEqual([call.args[0] for call in sleep.call_args_list],
+                         [0, *launcher.FETCH_RETRY_DELAYS])
+        local = self.run_git(self.repo, "rev-list", "HEAD")
         self.run_git(self.repo, "remote", "set-url", "origin", str(self.remote))
-        self.assertEqual(launcher.publish(self.repo, "2026-01-03"), "Published daily stats.")
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02 14:00"), "Published stats update.")
+        self.assertEqual(self.run_git(self.remote, "rev-list", "main"), local)  # Same commits, in order.
+        self.assertEqual(self.remote_files("stats.json"), {"stats.json": "stats.json v3"})
+
+    def test_fetch_retries_after_wake_until_the_network_returns(self):
+        self.run_git(self.repo, "remote", "set-url", "origin", str(self.root / "missing.git"))
+        (self.repo / "stats.json").write_text("stats.json v2\n", encoding="utf-8")
+
+        def network_returns(delay):
+            if delay:
+                self.run_git(self.repo, "remote", "set-url", "origin", str(self.remote))
+
+        with patch.object(launcher.time, "sleep", side_effect=network_returns):
+            self.assertEqual(launcher.publish(self.repo, "2026-01-02 13:00"), "Published stats update.")
         self.assertEqual(self.remote_files("stats.json"), {"stats.json": "stats.json v2"})
 
     def test_diverged_remote_or_other_branch_is_left_alone(self):
@@ -291,12 +322,12 @@ class PublishTests(unittest.TestCase):
         self.run_git(other, "commit", "--quiet", "-am", "Remote work")
         self.run_git(other, "push", "--quiet", "origin", "main")
         (self.repo / "stats.json").write_text("stats.json v2\n", encoding="utf-8")
-        self.assertEqual(launcher.publish(self.repo, "2026-01-02"),
+        self.assertEqual(launcher.publish(self.repo, "2026-01-02 13:00"),
                          "Skipped push: origin/main has commits this clone lacks; pull, then push.")
         self.assertEqual(self.run_git(self.remote, "log", "-1", "--format=%s", "main"), "Remote work")
         self.run_git(self.repo, "switch", "--quiet", "-c", "feature")
         (self.repo / "stats.json").write_text("stats.json v3\n", encoding="utf-8")
-        self.assertEqual(launcher.publish(self.repo, "2026-01-03"),
+        self.assertEqual(launcher.publish(self.repo, "2026-01-03 13:00"),
                          "Skipped publishing: the repository is not on main.")
 
     def test_failed_official_fetch_keeps_last_file_and_still_publishes(self):
@@ -310,13 +341,18 @@ class PublishTests(unittest.TestCase):
         with patch.object(launcher, "archive_claude"), \
                 patch.object(launcher, "run_quiet", side_effect=quiet), \
                 patch.object(launcher, "load_stats"), patch.object(launcher, "load_usage"), \
-                patch.object(launcher, "publish", return_value="Published daily stats.") as publish:
+                patch.object(launcher, "commit_update", return_value=(True, None)) as commit, \
+                patch.object(launcher, "push_updates", return_value="Published stats update.") as push:
             launcher.daily_publish(self.repo, self.home)
-        self.assertEqual(steps, ["collect.py", "fetch_usage.py", "check_output.py"])
-        publish.assert_called_once()
+            launcher.daily_publish(self.repo, self.home)
+        self.assertEqual(steps, ["collect.py", "fetch_usage.py", "check_output.py"] * 2)
+        self.assertRegex(commit.call_args.args[1], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
+        push.assert_called_with(self.repo, True)
         log = (self.home / "Library/Logs/token-stats.log").read_text(encoding="utf-8").splitlines()
-        self.assertTrue(log[0].endswith("Official Codex usage unavailable; kept the last valid file."))
-        self.assertTrue(log[1].endswith("Published daily stats."))
+        self.assertEqual(len(log), 2)  # One line per run, the Codex note included.
+        for line in log:
+            self.assertTrue(line.endswith(
+                "Published stats update. Official Codex usage unavailable; kept the last valid file."))
 
     def test_failed_collection_or_validation_publishes_nothing_and_logs_fixed_text(self):
         for failing in ("collect.py", "check_output.py"):
@@ -327,10 +363,12 @@ class PublishTests(unittest.TestCase):
 
                 with patch.object(launcher, "archive_claude"), \
                         patch.object(launcher, "run_quiet", side_effect=quiet), \
-                        patch.object(launcher, "publish") as publish:
+                        patch.object(launcher, "commit_update") as commit, \
+                        patch.object(launcher, "push_updates") as push:
                     with self.assertRaises(launcher.LauncherError):
                         launcher.daily_publish(self.repo, self.home)
-                publish.assert_not_called()
+                commit.assert_not_called()
+                push.assert_not_called()
                 last = (self.home / "Library/Logs/token-stats.log").read_text().splitlines()[-1]
                 self.assertTrue(last.endswith("nothing was published."))
 
@@ -349,9 +387,14 @@ class PublishTests(unittest.TestCase):
             launcher.install(site, self.home)
             self.assertEqual(plistlib.loads(job.read_bytes())["ProgramArguments"][-1], "--archive-claude")
             launcher.install(site, self.home, publishing=True)
-            self.assertEqual(plistlib.loads(job.read_bytes())["ProgramArguments"][-1], "--daily-publish")
+            hourly = plistlib.loads(job.read_bytes())
+            self.assertEqual(hourly["ProgramArguments"][-1], "--daily-publish")
+            self.assertEqual(hourly["StartCalendarInterval"], {"Minute": 0})
+            self.assertTrue(hourly["RunAtLoad"])
             launcher.install(site, self.home)
-            self.assertEqual(plistlib.loads(job.read_bytes())["ProgramArguments"][-1], "--archive-claude")
+            daily = plistlib.loads(job.read_bytes())
+            self.assertEqual(daily["ProgramArguments"][-1], "--archive-claude")
+            self.assertEqual(daily["StartCalendarInterval"], {"Hour": 12, "Minute": 0})
 
 
 if __name__ == "__main__":
