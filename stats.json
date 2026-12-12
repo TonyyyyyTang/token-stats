@@ -1234,11 +1234,11 @@
       "date": "2026-12-12",
       "agent": "claude",
       "model": "claude-opus-5-5",
-      "input": 950,
-      "output": 531537,
-      "cache_read": 27784431,
-      "cache_write": 2619300,
-      "total": 30936218
+      "input": 964,
+      "output": 537546,
+      "cache_read": 29557064,
+      "cache_write": 2923572,
+      "total": 33019146
     }
   ],
   "effort_totals": [
@@ -1281,11 +1281,11 @@
     {
       "agent": "claude",
       "effort": "high",
-      "input": 17088,
-      "output": 13776137,
-      "cache_read": 1934908548,
-      "cache_write": 67942197,
-      "total": 2016643970
+      "input": 17102,
+      "output": 13782146,
+      "cache_read": 1936681181,
+      "cache_write": 68246469,
+      "total": 2018726898
     },
     {
       "agent": "claude",
@@ -2914,11 +2914,11 @@
       "date": "2026-12-12",
       "agent": "claude",
       "effort": "high",
-      "input": 932,
-      "output": 524462,
-      "cache_read": 26723673,
-      "cache_write": 2388584,
-      "total": 29637651
+      "input": 946,
+      "output": 530471,
+      "cache_read": 28496306,
+      "cache_write": 2692856,
+      "total": 31720579
     },
     {
       "date": "2026-12-12",
@@ -2935,11 +2935,11 @@
     {
       "agent": "claude",
       "account": "personal",
-      "input": 22684,
-      "output": 17692308,
-      "cache_read": 2710732090,
-      "cache_write": 112673682,
-      "total": 2841120764
+      "input": 22698,
+      "output": 17698317,
+      "cache_read": 2712504723,
+      "cache_write": 112977954,
+      "total": 2843203692
     },
     {
       "agent": "claude",
@@ -2963,11 +2963,11 @@
       },
       {
         "agent": "claude",
-        "input": 25742,
-        "output": 19431217,
-        "cache_read": 2799267054,
-        "cache_write": 119203796,
-        "total": 2937927809
+        "input": 25756,
+        "output": 19437226,
+        "cache_read": 2801039687,
+        "cache_write": 119508068,
+        "total": 2940010737
       },
       {
         "agent": "codex",
@@ -2997,11 +2997,11 @@
       },
       {
         "model": "claude-opus-5-5",
-        "input": 2324381,
-        "output": 10898113,
-        "cache_read": 1800839512,
-        "cache_write": 90852487,
-        "total": 1904914493
+        "input": 2324395,
+        "output": 10904122,
+        "cache_read": 1802612145,
+        "cache_write": 91156759,
+        "total": 1906997421
       },
       {
         "model": "claude-sonnet-5-5",
@@ -3069,11 +3069,11 @@
       }
     ],
     "grand": {
-      "input": 62372807,
-      "output": 25785577,
-      "cache_read": 3171688897,
-      "cache_write": 119203796,
-      "total": 3379051077
+      "input": 62372821,
+      "output": 25791586,
+      "cache_read": 3173461530,
+      "cache_write": 119508068,
+      "total": 3381134005
     }
   }
 }
