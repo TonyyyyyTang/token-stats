@@ -1274,11 +1274,11 @@
       "date": "2026-12-13",
       "agent": "claude",
       "model": "claude-opus-5-5",
-      "input": 1240,
-      "output": 616214,
-      "cache_read": 37993452,
-      "cache_write": 2789887,
-      "total": 41400793
+      "input": 1942,
+      "output": 1015523,
+      "cache_read": 55991526,
+      "cache_write": 3976344,
+      "total": 60985335
     }
   ],
   "effort_totals": [
@@ -1321,11 +1321,11 @@
     {
       "agent": "claude",
       "effort": "high",
-      "input": 19466,
-      "output": 14994805,
-      "cache_read": 2016193988,
-      "cache_write": 73892142,
-      "total": 2105100401
+      "input": 20168,
+      "output": 15394114,
+      "cache_read": 2034192062,
+      "cache_write": 75078599,
+      "total": 2124684943
     },
     {
       "agent": "claude",
@@ -2984,11 +2984,11 @@
       "date": "2026-12-13",
       "agent": "claude",
       "effort": "high",
-      "input": 1240,
-      "output": 616214,
-      "cache_read": 37993452,
-      "cache_write": 2789887,
-      "total": 41400793
+      "input": 1942,
+      "output": 1015523,
+      "cache_read": 55991526,
+      "cache_write": 3976344,
+      "total": 60985335
     },
     {
       "date": "2026-12-13",
@@ -3014,11 +3014,11 @@
     {
       "agent": "claude",
       "account": "school",
-      "input": 5146,
-      "output": 2843250,
-      "cache_read": 143776665,
-      "cache_write": 10828709,
-      "total": 157453770
+      "input": 5848,
+      "output": 3242559,
+      "cache_read": 161774739,
+      "cache_write": 12015166,
+      "total": 177038312
     }
   ],
   "totals": {
@@ -3033,11 +3033,11 @@
       },
       {
         "agent": "claude",
-        "input": 28148,
-        "output": 20684289,
-        "cache_read": 2880840239,
-        "cache_write": 125559842,
-        "total": 3027112518
+        "input": 28850,
+        "output": 21083598,
+        "cache_read": 2898838313,
+        "cache_write": 126746299,
+        "total": 3046697060
       },
       {
         "agent": "codex",
@@ -3067,11 +3067,11 @@
       },
       {
         "model": "claude-opus-5-5",
-        "input": 2326765,
-        "output": 12117750,
-        "cache_read": 1882358654,
-        "cache_write": 97037720,
-        "total": 1993840889
+        "input": 2327467,
+        "output": 12517059,
+        "cache_read": 1900356728,
+        "cache_write": 98224177,
+        "total": 2013425431
       },
       {
         "model": "claude-sonnet-5-5",
@@ -3139,11 +3139,11 @@
       }
     ],
     "grand": {
-      "input": 62431602,
-      "output": 27055293,
-      "cache_read": 3253682481,
-      "cache_write": 125559842,
-      "total": 3468729218
+      "input": 62432304,
+      "output": 27454602,
+      "cache_read": 3271680555,
+      "cache_write": 126746299,
+      "total": 3488313760
     }
   }
 }
