@@ -1504,11 +1504,11 @@
       "date": "2026-12-16",
       "agent": "antigravity",
       "model": "gemini-4-neon",
-      "input": 182882,
-      "output": 12300,
-      "cache_read": 1682638,
+      "input": 187851,
+      "output": 12891,
+      "cache_read": 2037740,
       "cache_write": 0,
-      "total": 1877820
+      "total": 2238482
     },
     {
       "date": "2026-12-16",
@@ -1534,11 +1534,11 @@
       "date": "2026-12-16",
       "agent": "codex",
       "model": "gpt-6.3-astra",
-      "input": 367172,
-      "output": 30858,
-      "cache_read": 9442534,
+      "input": 420030,
+      "output": 41426,
+      "cache_read": 14213932,
       "cache_write": 0,
-      "total": 9840564
+      "total": 14675388
     }
   ],
   "effort_totals": [
@@ -1572,11 +1572,11 @@
     {
       "agent": "antigravity",
       "effort": "xhigh",
-      "input": 48260521,
-      "output": 6700135,
-      "cache_read": 263627779,
+      "input": 48265490,
+      "output": 6700726,
+      "cache_read": 263982881,
       "cache_write": 0,
-      "total": 318588435
+      "total": 318949097
     },
     {
       "agent": "claude",
@@ -1644,11 +1644,11 @@
     {
       "agent": "codex",
       "effort": "max",
-      "input": 4785132,
-      "output": 512096,
-      "cache_read": 116013071,
+      "input": 4837990,
+      "output": 522664,
+      "cache_read": 120784469,
       "cache_write": 0,
-      "total": 121310299
+      "total": 126145123
     },
     {
       "agent": "codex",
@@ -3533,11 +3533,11 @@
       "date": "2026-12-16",
       "agent": "antigravity",
       "effort": "xhigh",
-      "input": 182882,
-      "output": 12300,
-      "cache_read": 1682638,
+      "input": 187851,
+      "output": 12891,
+      "cache_read": 2037740,
       "cache_write": 0,
-      "total": 1877820
+      "total": 2238482
     },
     {
       "date": "2026-12-16",
@@ -3563,11 +3563,11 @@
       "date": "2026-12-16",
       "agent": "codex",
       "effort": "max",
-      "input": 367172,
-      "output": 30858,
-      "cache_read": 9442534,
+      "input": 420030,
+      "output": 41426,
+      "cache_read": 14213932,
       "cache_write": 0,
-      "total": 9840564
+      "total": 14675388
     }
   ],
   "account_totals": [
@@ -3594,11 +3594,11 @@
     "agents": [
       {
         "agent": "antigravity",
-        "input": 62348844,
-        "output": 7371894,
-        "cache_read": 312972761,
+        "input": 62353813,
+        "output": 7372485,
+        "cache_read": 313327863,
         "cache_write": 0,
-        "total": 382693499
+        "total": 383054161
       },
       {
         "agent": "claude",
@@ -3610,11 +3610,11 @@
       },
       {
         "agent": "codex",
-        "input": 24231349,
-        "output": 2543080,
-        "cache_read": 758061967,
+        "input": 24284207,
+        "output": 2553648,
+        "cache_read": 762833365,
         "cache_write": 0,
-        "total": 784836396
+        "total": 789671220
       }
     ],
     "models": [
@@ -3676,11 +3676,11 @@
       },
       {
         "model": "gemini-4-neon",
-        "input": 56128811,
-        "output": 6910770,
-        "cache_read": 287320137,
+        "input": 56133780,
+        "output": 6911361,
+        "cache_read": 287675239,
         "cache_write": 0,
-        "total": 350359718
+        "total": 350720380
       },
       {
         "model": "gpt-5.5",
@@ -3724,11 +3724,11 @@
       },
       {
         "model": "gpt-6.3-astra",
-        "input": 3418549,
-        "output": 390096,
-        "cache_read": 95472783,
+        "input": 3471407,
+        "output": 400664,
+        "cache_read": 100244181,
         "cache_write": 0,
-        "total": 99281428
+        "total": 104116252
       },
       {
         "model": "unknown",
@@ -3740,11 +3740,11 @@
       }
     ],
     "grand": {
-      "input": 86613209,
-      "output": 33660704,
-      "cache_read": 4177537043,
+      "input": 86671036,
+      "output": 33671863,
+      "cache_read": 4182663543,
       "cache_write": 137651360,
-      "total": 4435462316
+      "total": 4440657802
     }
   }
 }
