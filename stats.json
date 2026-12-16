@@ -1504,11 +1504,11 @@
       "date": "2026-12-16",
       "agent": "antigravity",
       "model": "gemini-4-neon",
-      "input": 170589,
-      "output": 9825,
-      "cache_read": 1340356,
+      "input": 182882,
+      "output": 12300,
+      "cache_read": 1682638,
       "cache_write": 0,
-      "total": 1520770
+      "total": 1877820
     },
     {
       "date": "2026-12-16",
@@ -1534,11 +1534,11 @@
       "date": "2026-12-16",
       "agent": "codex",
       "model": "gpt-6.3-astra",
-      "input": 316041,
-      "output": 25384,
-      "cache_read": 7791685,
+      "input": 367172,
+      "output": 30858,
+      "cache_read": 9442534,
       "cache_write": 0,
-      "total": 8133110
+      "total": 9840564
     }
   ],
   "effort_totals": [
@@ -1572,11 +1572,11 @@
     {
       "agent": "antigravity",
       "effort": "xhigh",
-      "input": 48248228,
-      "output": 6697660,
-      "cache_read": 263285497,
+      "input": 48260521,
+      "output": 6700135,
+      "cache_read": 263627779,
       "cache_write": 0,
-      "total": 318231385
+      "total": 318588435
     },
     {
       "agent": "claude",
@@ -1644,11 +1644,11 @@
     {
       "agent": "codex",
       "effort": "max",
-      "input": 4734001,
-      "output": 506622,
-      "cache_read": 114362222,
+      "input": 4785132,
+      "output": 512096,
+      "cache_read": 116013071,
       "cache_write": 0,
-      "total": 119602845
+      "total": 121310299
     },
     {
       "agent": "codex",
@@ -3533,11 +3533,11 @@
       "date": "2026-12-16",
       "agent": "antigravity",
       "effort": "xhigh",
-      "input": 170589,
-      "output": 9825,
-      "cache_read": 1340356,
+      "input": 182882,
+      "output": 12300,
+      "cache_read": 1682638,
       "cache_write": 0,
-      "total": 1520770
+      "total": 1877820
     },
     {
       "date": "2026-12-16",
@@ -3563,11 +3563,11 @@
       "date": "2026-12-16",
       "agent": "codex",
       "effort": "max",
-      "input": 316041,
-      "output": 25384,
-      "cache_read": 7791685,
+      "input": 367172,
+      "output": 30858,
+      "cache_read": 9442534,
       "cache_write": 0,
-      "total": 8133110
+      "total": 9840564
     }
   ],
   "account_totals": [
@@ -3594,11 +3594,11 @@
     "agents": [
       {
         "agent": "antigravity",
-        "input": 62336551,
-        "output": 7369419,
-        "cache_read": 312630479,
+        "input": 62348844,
+        "output": 7371894,
+        "cache_read": 312972761,
         "cache_write": 0,
-        "total": 382336449
+        "total": 382693499
       },
       {
         "agent": "claude",
@@ -3610,11 +3610,11 @@
       },
       {
         "agent": "codex",
-        "input": 24180218,
-        "output": 2537606,
-        "cache_read": 756411118,
+        "input": 24231349,
+        "output": 2543080,
+        "cache_read": 758061967,
         "cache_write": 0,
-        "total": 783128942
+        "total": 784836396
       }
     ],
     "models": [
@@ -3676,11 +3676,11 @@
       },
       {
         "model": "gemini-4-neon",
-        "input": 56116518,
-        "output": 6908295,
-        "cache_read": 286977855,
+        "input": 56128811,
+        "output": 6910770,
+        "cache_read": 287320137,
         "cache_write": 0,
-        "total": 350002668
+        "total": 350359718
       },
       {
         "model": "gpt-5.5",
@@ -3724,11 +3724,11 @@
       },
       {
         "model": "gpt-6.3-astra",
-        "input": 3367418,
-        "output": 384622,
-        "cache_read": 93821934,
+        "input": 3418549,
+        "output": 390096,
+        "cache_read": 95472783,
         "cache_write": 0,
-        "total": 97573974
+        "total": 99281428
       },
       {
         "model": "unknown",
@@ -3740,11 +3740,11 @@
       }
     ],
     "grand": {
-      "input": 86549785,
-      "output": 33652755,
-      "cache_read": 4175543912,
+      "input": 86613209,
+      "output": 33660704,
+      "cache_read": 4177537043,
       "cache_write": 137651360,
-      "total": 4433397812
+      "total": 4435462316
     }
   }
 }
