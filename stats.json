@@ -1444,11 +1444,11 @@
       "date": "2026-12-18",
       "agent": "antigravity",
       "model": "gemini-4-neon",
-      "input": 258872,
-      "output": 4605,
-      "cache_read": 1063567,
+      "input": 555613,
+      "output": 24117,
+      "cache_read": 4720287,
       "cache_write": 0,
-      "total": 1327044
+      "total": 5300017
     },
     {
       "date": "2026-12-18",
@@ -1474,11 +1474,11 @@
       "date": "2026-12-18",
       "agent": "codex",
       "model": "gpt-6.3-astra",
-      "input": 222319,
-      "output": 31318,
-      "cache_read": 8897878,
+      "input": 222623,
+      "output": 34458,
+      "cache_read": 9130198,
       "cache_write": 0,
-      "total": 9151515
+      "total": 9387279
     }
   ],
   "effort_totals": [
@@ -1512,11 +1512,11 @@
     {
       "agent": "antigravity",
       "effort": "xhigh",
-      "input": 50420529,
-      "output": 6799323,
-      "cache_read": 277338043,
+      "input": 50717270,
+      "output": 6818835,
+      "cache_read": 280994763,
       "cache_write": 0,
-      "total": 334557895
+      "total": 338530868
     },
     {
       "agent": "claude",
@@ -1584,11 +1584,11 @@
     {
       "agent": "codex",
       "effort": "max",
-      "input": 8998031,
-      "output": 1604604,
-      "cache_read": 243575213,
+      "input": 8998335,
+      "output": 1607744,
+      "cache_read": 243807533,
       "cache_write": 0,
-      "total": 254177848
+      "total": 254413612
     },
     {
       "agent": "codex",
@@ -3404,11 +3404,11 @@
       "date": "2026-12-18",
       "agent": "antigravity",
       "effort": "xhigh",
-      "input": 258872,
-      "output": 4605,
-      "cache_read": 1063567,
+      "input": 555613,
+      "output": 24117,
+      "cache_read": 4720287,
       "cache_write": 0,
-      "total": 1327044
+      "total": 5300017
     },
     {
       "date": "2026-12-18",
@@ -3434,11 +3434,11 @@
       "date": "2026-12-18",
       "agent": "codex",
       "effort": "max",
-      "input": 222319,
-      "output": 31318,
-      "cache_read": 8897878,
+      "input": 222623,
+      "output": 34458,
+      "cache_read": 9130198,
       "cache_write": 0,
-      "total": 9151515
+      "total": 9387279
     }
   ],
   "account_totals": [
@@ -3465,11 +3465,11 @@
     "agents": [
       {
         "agent": "antigravity",
-        "input": 64582028,
-        "output": 7479943,
-        "cache_read": 326788070,
+        "input": 64878769,
+        "output": 7499455,
+        "cache_read": 330444790,
         "cache_write": 0,
-        "total": 398850041
+        "total": 402823014
       },
       {
         "agent": "claude",
@@ -3481,11 +3481,11 @@
       },
       {
         "agent": "codex",
-        "input": 17864204,
-        "output": 3305933,
-        "cache_read": 779253509,
+        "input": 17864508,
+        "output": 3309073,
+        "cache_read": 779485829,
         "cache_write": 0,
-        "total": 800423646
+        "total": 800659410
       }
     ],
     "models": [
@@ -3547,11 +3547,11 @@
       },
       {
         "model": "gemini-4-neon",
-        "input": 58288819,
-        "output": 7009958,
-        "cache_read": 301030401,
+        "input": 58585560,
+        "output": 7029470,
+        "cache_read": 304687121,
         "cache_write": 0,
-        "total": 366329178
+        "total": 370302151
       },
       {
         "model": "gpt-6-astra",
@@ -3579,11 +3579,11 @@
       },
       {
         "model": "gpt-6.3-astra",
-        "input": 5262578,
-        "output": 576350,
-        "cache_read": 160243501,
+        "input": 5262882,
+        "output": 579490,
+        "cache_read": 160475821,
         "cache_write": 0,
-        "total": 166082429
+        "total": 166318193
       },
       {
         "model": "unknown",
@@ -3595,11 +3595,11 @@
       }
     ],
     "grand": {
-      "input": 82483698,
-      "output": 37256699,
-      "cache_read": 4381860985,
+      "input": 82780743,
+      "output": 37279351,
+      "cache_read": 4385750025,
       "cache_write": 148923742,
-      "total": 4650525124
+      "total": 4654733861
     }
   }
 }
