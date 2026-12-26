@@ -861,7 +861,7 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(rows, {
             ("2026-11-26", "gemini-4-neon"): (100, 7, 50, 0),
             ("2026-11-26", "claude-opus-5-5"): (10, 7, 50, 0),
-            ("2026-11-26", "unknown"): (1, 7, 50, 0),
+            ("2026-11-26", "checkpoint"): (1, 7, 50, 0),
             ("2026-11-27", "gemini-4-carbon"): (20, 7, 50, 0),
         })
         self.assertEqual(self.effort_totals(data), {
@@ -887,6 +887,19 @@ class CollectorTests(unittest.TestCase):
         root = self.antigravity({"a": [call]})
         with self.assertRaises(collect.CollectionError):
             self.result(antigravity_root=root)
+
+    def test_antigravity_checkpoint_label_needs_a_checkpoint_without_a_model(self):
+        root = self.antigravity({"a": [
+            self.antigravity_call(0, None, 1),
+            self.antigravity_call(1, "gemini-4-neon-high", 2, kind="CHECKPOINT"),
+            self.antigravity_call(2, None, 3, kind="CHECKPOINT")]})
+        data = self.result(antigravity_root=root)
+        self.assertEqual({row["model"]: row["input"] for row in data["daily"]},
+                         {"unknown": 1, "gemini-4-neon": 2, "checkpoint": 3})
+        from check_output import normalize_model
+        self.assertEqual(normalize_model("checkpoint", "antigravity"), "checkpoint")
+        for agent in ("claude", "codex"):
+            self.assertEqual(normalize_model("checkpoint", agent), "unknown")
 
     def test_antigravity_private_text_and_model_names_are_never_exported(self):
         private = "synthetic-private-" + "model"

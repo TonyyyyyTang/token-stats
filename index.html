@@ -385,6 +385,16 @@ function accountPhrases(accounts) {
   return accounts.filter(row => row.account !== 'personal').map((row, index) => [row.tokens,
     (index ? '' : ' of them') + (row.account === 'other' ? ' on other accounts' : ' on the ' + row.name.toLowerCase() + ' account')]);
 }
+function nameCheckpoints(efforts, tokens) {
+  // Checkpoints log neither model nor effort: name their part of the unknown.
+  const unknown = efforts.get('unknown') || 0, named = Math.min(tokens, unknown);
+  const result = new Map(efforts);
+  if (!named) return result;
+  result.set('checkpoint', named);
+  if (unknown > named) result.set('unknown', unknown - named);
+  else result.delete('unknown');
+  return result;
+}
 function growthNamedModels(rows, today) {
   // The largest four of all time, joined by the largest four of this week and
   // last, so a new model is named at once instead of waiting to outgrow old ones.
@@ -421,7 +431,7 @@ function growthRows(stats, usage, group) {
   for (const row of (group === 'model' ? stats.daily : stats.effort_daily || [])) {
     const key = row.date + '|' + row.agent;
     if (!details.has(key)) details.set(key, []);
-    details.get(key).push({ date:row.date, series:row[group] === 'unknown' ? 'Unattributed' : row[group], tokens:checked(row.total) });
+    details.get(key).push({ date:row.date, series:['unknown','checkpoint'].includes(row[group]) ? 'Unattributed' : row[group], tokens:checked(row.total) });
   }
   const result = [];
   for (const [key, base] of baseline) {
@@ -697,7 +707,7 @@ function growthPlate(stats, usage, days, today) {
 function breakdowns(stats, type) {
   const container = $(type + '-groups');
   for (const agent of ['codex', 'claude', 'antigravity']) {
-    const totals = new Map();
+    let totals = new Map();
     const source = type === 'model' ? stats.daily : stats.effort_totals || [];
     const rows = source.filter(row => row.agent === agent);
     if (agent === 'antigravity' && !rows.length) continue;
@@ -705,6 +715,9 @@ function breakdowns(stats, type) {
       const label = type === 'model' ? row.model : row.effort;
       if (typeof label !== 'string' || (type === 'effort' && ![...levels, 'unknown'].includes(label))) throw new Error('Invalid label');
       totals.set(label, count((totals.get(label) || 0) + count(row.total)));
+    }
+    if (type === 'effort' && agent === 'antigravity') {
+      totals = nameCheckpoints(totals, stats.daily.filter(row => row.agent === agent && row.model === 'checkpoint').reduce((sum, row) => count(sum + count(row.total)), 0));
     }
     const denominator = [...totals.values()].reduce((sum, value) => count(sum + value), 0);
     const group = node('div', 'group');
@@ -724,7 +737,7 @@ function breakdowns(stats, type) {
       }
       const share = denominator ? 100 * tokens / denominator : 0;
       row.append(node('span', type === 'effort' ? 'effort-name' : 'leader-name', label), node('span', 'leader'), node('span', 'leader-share', share.toFixed(1) + '%'));
-      title(row, fmt.format(tokens) + ' tokens; share of local logs.');
+      title(row, fmt.format(tokens) + ' tokens; share of local logs.' + (label === 'checkpoint' ? ' Automatic summaries of long conversations; the logs name no model or effort.' : ''));
       group.append(row);
     }
     container.append(group);

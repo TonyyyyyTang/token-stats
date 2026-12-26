@@ -14,8 +14,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from check_output import (
-    ACCOUNTS, COUNTERS, EFFORTS, TOKEN_KEYS, empty_counts, load_claude_archive, load_stats,
-    normalize_effort, normalize_model, validate_claude_archive, validate_stats,
+    ACCOUNTS, CHECKPOINT, COUNTERS, EFFORTS, TOKEN_KEYS, empty_counts,
+    load_claude_archive, load_stats, normalize_effort, normalize_model, validate_claude_archive, validate_stats,
 )
 
 
@@ -532,7 +532,10 @@ def collect_antigravity(root, daily, timezone, effort_totals=None, effort_daily=
                 fail()
             counts = (number(record, "input_tokens"), number(record, "output_tokens"),
                       number(record, "cache_read_tokens"), 0)
-            model, effort = antigravity_model(record.get("model"))
+            served = record.get("model")
+            if served is None and record.get("type") == "CHECKPOINT":
+                served = CHECKPOINT
+            model, effort = antigravity_model(served)
             # A retried step can hold several distinct calls under one step
             # index, so a repeated row collapses only when every field matches.
             calls.add((conversation.name, step, instant(record.get("created_at")),

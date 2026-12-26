@@ -43,6 +43,8 @@ _GEMINI_BASE = re.compile(
     r"(?:-(?:pro|flash|lite|nano|ultra|neon|carbon|hydrogen|tiered|preview|exp|latest))*\Z",
     re.ASCII,
 )
+# Antigravity compacts a long conversation without logging which model did so.
+CHECKPOINT = "checkpoint"
 _CLAUDE_VERSION = re.compile(r"(.+)-(\d{8}|latest)\Z", re.ASCII)
 _CODEX_VERSION = re.compile(r"(.+)-(\d{4}-\d{2}-\d{2})\Z", re.ASCII)
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z", re.ASCII)
@@ -66,7 +68,8 @@ def normalize_model(value, agent):
     elif agent == "antigravity":
         if len(value) > 100:
             return "unknown"
-        if _GEMINI_BASE.fullmatch(value) or _CLAUDE_BASE.fullmatch(value):
+        if (value == CHECKPOINT or _GEMINI_BASE.fullmatch(value)
+                or _CLAUDE_BASE.fullmatch(value)):
             return value
         return "unknown"
     else:

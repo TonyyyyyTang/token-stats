@@ -259,6 +259,19 @@ class AlmanacMathTests(unittest.TestCase):
                 totals[row["series"]] = totals.get(row["series"], 0) + row["tokens"]
             self.assertEqual(totals, want)
 
+    def test_checkpoints_are_named_within_unknown_effort_and_conserve_tokens(self):
+        def named(efforts, tokens):
+            return dict(self.evaluate("[...nameCheckpoints(new Map(%s), %d)]" % (json.dumps(efforts), tokens)))
+        self.assertEqual(named([["high", 9], ["unknown", 5]], 5), {"high": 9, "checkpoint": 5})
+        self.assertEqual(named([["high", 9], ["unknown", 5]], 3), {"high": 9, "checkpoint": 3, "unknown": 2})
+        self.assertEqual(named([["unknown", 5]], 8), {"checkpoint": 5})
+        self.assertEqual(named([["high", 9]], 0), {"high": 9})
+
+    def test_growth_checkpoints_have_no_known_model(self):
+        stats = {"daily": [{"date": "2026-11-01", "agent": "antigravity", "model": "checkpoint", "total": 4}]}
+        self.assertEqual(self.evaluate("growthRows(%s, {dailyUsageBuckets:[]}, 'model')" % json.dumps(stats)),
+                         [{"date": "2026-11-01", "series": "Unattributed", "tokens": 4}])
+
     def named_models(self, rows, today):
         data = [{"date": day, "series": name, "tokens": tokens} for day, name, tokens in rows]
         return self.evaluate("growthNamedModels(%s, %s)" % (json.dumps(data), json.dumps(today)))

@@ -101,6 +101,8 @@ python3 collect.py --timezone Europe/London --archive-baselines && python3 fetch
   conversation, step, time, model and counts all match, so retried steps count
   each distinct call. The model's effort suffix (for example `-xhigh`) becomes
   its effort label; Gemini models must match an explicit codename allowlist.
+  Calls of type `CHECKPOINT` that log no model, its automatic summaries of long
+  conversations, are labelled `checkpoint`; Plate II keeps them Unattributed.
   Antigravity has no official usage service, so its local counts are its total;
   they are not retained once Antigravity deletes a conversation.
 - **Effort:** Claude assistant records supply `effort`; Codex turn contexts
