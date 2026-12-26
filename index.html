@@ -96,6 +96,10 @@
   .fill-hatch { background:repeating-linear-gradient(45deg,var(--ink) 0 1.5px,transparent 1.5px 5px); }
   .fill-rule { background:var(--rule); }
   .fill-muted { background:var(--muted); }
+  .fill-accent-hatch { background:repeating-linear-gradient(-45deg,var(--accent) 0 2px,transparent 2px 5px); }
+  .fill-dots { background:radial-gradient(circle,var(--ink) 1.3px,transparent 1.6px) 0 0/5px 5px; }
+  .fill-lines { background:repeating-linear-gradient(0deg,var(--ink) 0 1.5px,transparent 1.5px 4px); }
+  .fill-accent-dots { background:radial-gradient(circle,var(--accent) 1.3px,transparent 1.6px) 0 0/5px 5px; }
   .fill-unattributed { background:repeating-linear-gradient(-45deg,var(--muted) 0 1px,transparent 1px 5px); }
   .growth-caption { display:block; }
   .playfair { display:block; margin-top:6px; font-style:italic; }
@@ -381,6 +385,21 @@ function accountPhrases(accounts) {
   return accounts.filter(row => row.account !== 'personal').map((row, index) => [row.tokens,
     (index ? '' : ' of them') + (row.account === 'other' ? ' on other accounts' : ' on the ' + row.name.toLowerCase() + ' account')]);
 }
+function growthNamedModels(rows, today) {
+  // The largest four of all time, joined by the largest four of this week and
+  // last, so a new model is named at once instead of waiting to outgrow old ones.
+  const end = Date.parse(today + 'T00:00:00Z'), day = 86400000;
+  const since = new Date(end - (new Date(end).getUTCDay() + 7) * day).toISOString().slice(0, 10);
+  const totals = new Map(), recent = new Map();
+  for (const row of rows) {
+    if (row.series === 'Unattributed' || row.tokens <= 0 || row.date > today) continue;
+    totals.set(row.series, (totals.get(row.series) || 0) + row.tokens);
+    if (row.date >= since) recent.set(row.series, (recent.get(row.series) || 0) + row.tokens);
+  }
+  const ranked = map => [...map].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+  const named = new Set([...ranked(totals).slice(0,4), ...ranked(recent).slice(0,4)]);
+  return ranked(totals).filter(name => named.has(name));
+}
 function growthRows(stats, usage, group) {
   if (!['model','effort','agent'].includes(group)) throw new Error('Invalid growth grouping');
   const checked = value => {
@@ -552,9 +571,12 @@ function growthPlate(stats, usage, days, today) {
     const totals = new Map();
     for (const row of rows) totals.set(row.series, count((totals.get(row.series) || 0) + count(row.tokens)));
     let series = [...totals].filter(([name,tokens]) => name !== 'Unattributed' && tokens > 0).sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
-    if (group === 'model' && series.length > 4) {
-      series = [...series.slice(0,4), 'Others'];
-      rows = rows.map(row => ({ ...row, series:row.series === 'Unattributed' || series.includes(row.series) ? row.series : 'Others' }));
+    if (group === 'model') {
+      const named = growthNamedModels(rows, today);
+      if (named.length < series.length) {
+        rows = rows.map(row => ({ ...row, series:row.series === 'Unattributed' || named.includes(row.series) ? row.series : 'Others' }));
+        series = [...named, 'Others'];
+      }
     } else if (group === 'effort') {
       series = levels.filter(level => series.includes(level));
     } else if (group === 'agent') series = ['Codex', 'Claude Code', ...(totals.get('Antigravity') > 0 ? ['Antigravity'] : [])];
@@ -563,7 +585,8 @@ function growthPlate(stats, usage, days, today) {
   }
   function fill(element, index, name) {
     if (name === 'Unattributed') element.classList.add('fill-unattributed');
-    else if (group === 'model') element.classList.add(['fill-ink','fill-accent','fill-hatch','fill-rule','fill-muted'][index]);
+    else if (name === 'Others') element.classList.add('fill-muted');
+    else if (group === 'model') element.classList.add(['fill-ink','fill-accent','fill-hatch','fill-rule','fill-accent-hatch','fill-dots','fill-lines','fill-accent-dots'][index]);
     else if (group === 'agent') element.classList.add(['fill-ink','fill-accent','fill-hatch'][index]);
     else {
       const opacity = { low:.25, medium:.45, high:.65, xhigh:.85 }[name];
@@ -578,6 +601,7 @@ function growthPlate(stats, usage, days, today) {
     $('growth-caption').textContent = caption;
     $('growth-columns').setAttribute('aria-label', caption);
     for (const id of ['growth-columns','growth-months','growth-legend','growth-period']) $(id).replaceChildren();
+    $('growth-legend').style.minHeight = '';
     const data = source();
     $('growth-source').replaceChildren(
       node('strong', '', 'Official Codex + retained Claude Code + local Antigravity totals. '),
@@ -612,11 +636,15 @@ function growthPlate(stats, usage, days, today) {
       $('growth-period').textContent = period + ' · total ' + fmt.format(total) + ' tokens';
       $('growth-period').dataset.tokens = total;
       for (const [index, tokens] of summary.values.entries()) {
+        keys[index].key.hidden = tokens === 0; // Name only what the shown period used.
         keys[index].value.textContent = short(tokens);
         keys[index].key.dataset.tokens = tokens;
         keys[index].key.dataset.series = data.series[index];
         keys[index].key.title = period + ' · ' + data.series[index] + ': ' + fmt.format(tokens) + ' tokens';
       }
+      // Grow but never shrink, so sweeping across columns does not jolt the page.
+      const legend = $('growth-legend');
+      legend.style.minHeight = legend.offsetHeight + 'px';
     }
     for (const [week, column] of shown.entries()) {
       const bar = node('div', 'growth-column');

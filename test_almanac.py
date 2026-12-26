@@ -259,6 +259,29 @@ class AlmanacMathTests(unittest.TestCase):
                 totals[row["series"]] = totals.get(row["series"], 0) + row["tokens"]
             self.assertEqual(totals, want)
 
+    def named_models(self, rows, today):
+        data = [{"date": day, "series": name, "tokens": tokens} for day, name, tokens in rows]
+        return self.evaluate("growthNamedModels(%s, %s)" % (json.dumps(data), json.dumps(today)))
+
+    def test_growth_names_recent_models_beside_the_largest_of_all_time(self):
+        old = [("2026-11-02", name, tokens) for name, tokens in
+               (("a", 900), ("b", 800), ("c", 700), ("d", 600), ("e", 500))]
+        # 2026-12-26 is a Saturday: the window opens on Sunday 13 December.
+        rows = old + [("2026-12-12", "early", 90), ("2026-12-13", "new", 50),
+                      ("2026-12-26", "newer", 10), ("2026-12-26", "Unattributed", 5000),
+                      ("2026-12-27", "future", 9999), ("2026-12-26", "idle", 0)]
+        self.assertEqual(self.named_models(rows, "2026-12-26"), ["a", "b", "c", "d", "new", "newer"])
+        # Once a small model falls out of the window it returns to Others.
+        settled = [row for row in rows if row[1] != "future"]
+        self.assertEqual(self.named_models(settled, "2027-01-10"), ["a", "b", "c", "d"])
+
+    def test_growth_named_models_never_exceed_the_eight_fills(self):
+        rows = [("2026-11-02", "old%d" % i, 1000 + i) for i in range(6)]
+        rows += [("2026-12-26", "new%d" % i, 10 + i) for i in range(6)]
+        named = self.named_models(rows, "2026-12-26")
+        self.assertEqual(named, ["old5", "old4", "old3", "old2", "new5", "new4", "new3", "new2"])
+        self.assertEqual(self.named_models([], "2026-12-26"), [])
+
     def test_growth_axis_rounds_up_to_clean_maximum(self):
         self.assertEqual(self.evaluate("[0,1,2,3,5,6,20,21,238353421].map(growthMaximum)"),
                          [1, 1, 2, 3, 5, 6, 20, 25, 250000000])

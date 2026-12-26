@@ -20,8 +20,10 @@ day's detail fits its agent's total; the remainder is labelled **Unattributed**.
 If local detail exceeds that day's total, the whole agent-day is Unattributed;
 counts are never scaled, truncated, or shifted to another date. Local Codex days
 without an official bucket contribute no tokens until official counts arrive.
-Models show the largest four attributed models plus Others; Unattributed stays
-separate. Each period label shows the exact sum of its selected column.
+Models name the four largest of all time together with the four largest of this
+week and last, at most eight, so new models appear at once; the rest are Others
+and Unattributed stays separate. The figures omit any series the shown period
+did not use. Each period label shows the exact sum of its selected column.
 The figures beneath the chart use the latest column in the selected view:
 the current week's counts in Weekly, or running totals in Cumulative. Hovering
 or focusing another column shows its figures and an explicit period label.
