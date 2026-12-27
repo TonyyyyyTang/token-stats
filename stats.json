@@ -1544,11 +1544,11 @@
       "date": "2026-12-27",
       "agent": "antigravity",
       "model": "gemini-4-carbon",
-      "input": 63565,
-      "output": 2775,
+      "input": 130102,
+      "output": 5182,
       "cache_read": 0,
       "cache_write": 0,
-      "total": 66340
+      "total": 135284
     },
     {
       "date": "2026-12-27",
@@ -1574,11 +1574,11 @@
     {
       "agent": "antigravity",
       "effort": "medium",
-      "input": 3268003,
-      "output": 30814,
+      "input": 3334540,
+      "output": 33221,
       "cache_read": 4786847,
       "cache_write": 0,
-      "total": 8085664
+      "total": 8154608
     },
     {
       "agent": "antigravity",
@@ -3643,11 +3643,11 @@
       "date": "2026-12-27",
       "agent": "antigravity",
       "effort": "medium",
-      "input": 63565,
-      "output": 2775,
+      "input": 130102,
+      "output": 5182,
       "cache_read": 0,
       "cache_write": 0,
-      "total": 66340
+      "total": 135284
     },
     {
       "date": "2026-12-27",
@@ -3684,11 +3684,11 @@
     "agents": [
       {
         "agent": "antigravity",
-        "input": 83396823,
-        "output": 10223193,
+        "input": 83463360,
+        "output": 10225600,
         "cache_read": 417294005,
         "cache_write": 0,
-        "total": 510914021
+        "total": 510982965
       },
       {
         "agent": "claude",
@@ -3766,11 +3766,11 @@
       },
       {
         "model": "gemini-4-carbon",
-        "input": 4644386,
-        "output": 271732,
+        "input": 4710923,
+        "output": 274139,
         "cache_read": 15898109,
         "cache_write": 0,
-        "total": 20814227
+        "total": 20883171
       },
       {
         "model": "gemini-4-hydrogen-tiered",
@@ -3814,11 +3814,11 @@
       }
     ],
     "grand": {
-      "input": 99098305,
-      "output": 64971816,
+      "input": 99164842,
+      "output": 64974223,
       "cache_read": 5922337885,
       "cache_write": 285328314,
-      "total": 6371736320
+      "total": 6371805264
     }
   }
 }
