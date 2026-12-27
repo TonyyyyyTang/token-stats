@@ -1554,11 +1554,11 @@
       "date": "2026-12-27",
       "agent": "codex",
       "model": "gpt-6.3-astra",
-      "input": 88976,
-      "output": 376,
-      "cache_read": 100406,
+      "input": 99346,
+      "output": 7273,
+      "cache_read": 512897,
       "cache_write": 0,
-      "total": 189758
+      "total": 619516
     }
   ],
   "effort_totals": [
@@ -1664,11 +1664,11 @@
     {
       "agent": "codex",
       "effort": "max",
-      "input": 7668184,
-      "output": 864790,
-      "cache_read": 242348762,
+      "input": 7678554,
+      "output": 871687,
+      "cache_read": 242761253,
       "cache_write": 0,
-      "total": 250881736
+      "total": 251311494
     },
     {
       "agent": "codex",
@@ -3653,11 +3653,11 @@
       "date": "2026-12-27",
       "agent": "codex",
       "effort": "max",
-      "input": 88976,
-      "output": 376,
-      "cache_read": 100406,
+      "input": 99346,
+      "output": 7273,
+      "cache_read": 512897,
       "cache_write": 0,
-      "total": 189758
+      "total": 619516
     }
   ],
   "account_totals": [
@@ -3700,11 +3700,11 @@
       },
       {
         "agent": "codex",
-        "input": 15618502,
-        "output": 2509123,
-        "cache_read": 764127551,
+        "input": 15628872,
+        "output": 2516020,
+        "cache_read": 764540042,
         "cache_write": 0,
-        "total": 782255176
+        "total": 782684934
       }
     ],
     "models": [
@@ -3806,19 +3806,19 @@
       },
       {
         "model": "gpt-6.3-astra",
-        "input": 8563474,
-        "output": 907703,
-        "cache_read": 255049791,
+        "input": 8573844,
+        "output": 914600,
+        "cache_read": 255462282,
         "cache_write": 0,
-        "total": 264520968
+        "total": 264950726
       }
     ],
     "grand": {
-      "input": 99087935,
-      "output": 64964919,
-      "cache_read": 5921925394,
+      "input": 99098305,
+      "output": 64971816,
+      "cache_read": 5922337885,
       "cache_write": 285328314,
-      "total": 6371306562
+      "total": 6371736320
     }
   }
 }
