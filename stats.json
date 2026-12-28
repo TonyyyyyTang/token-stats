@@ -1582,13 +1582,43 @@
     },
     {
       "date": "2026-12-28",
+      "agent": "antigravity",
+      "model": "gemini-4-carbon",
+      "input": 94954,
+      "output": 864,
+      "cache_read": 0,
+      "cache_write": 0,
+      "total": 95818
+    },
+    {
+      "date": "2026-12-28",
+      "agent": "antigravity",
+      "model": "gemini-4-hydrogen-tiered",
+      "input": 403844,
+      "output": 63076,
+      "cache_read": 2983906,
+      "cache_write": 0,
+      "total": 3450826
+    },
+    {
+      "date": "2026-12-28",
+      "agent": "antigravity",
+      "model": "unknown",
+      "input": 97821,
+      "output": 8762,
+      "cache_read": 842804,
+      "cache_write": 0,
+      "total": 949387
+    },
+    {
+      "date": "2026-12-28",
       "agent": "claude",
       "model": "claude-opus-5-6",
-      "input": 1632,
-      "output": 1075717,
-      "cache_read": 65718491,
-      "cache_write": 5381945,
-      "total": 72177785
+      "input": 1698,
+      "output": 1100702,
+      "cache_read": 72468763,
+      "cache_write": 5609784,
+      "total": 79180947
     },
     {
       "date": "2026-12-28",
@@ -1604,40 +1634,40 @@
       "date": "2026-12-28",
       "agent": "codex",
       "model": "gpt-6.3-astra",
-      "input": 408933,
-      "output": 67785,
-      "cache_read": 19411976,
+      "input": 557130,
+      "output": 85072,
+      "cache_read": 24173667,
       "cache_write": 0,
-      "total": 19888694
+      "total": 24815869
     }
   ],
   "effort_totals": [
     {
       "agent": "antigravity",
       "effort": "high",
-      "input": 12035874,
-      "output": 588320,
-      "cache_read": 40230756,
+      "input": 12439718,
+      "output": 651396,
+      "cache_read": 43214662,
       "cache_write": 0,
-      "total": 52854950
+      "total": 56305776
     },
     {
       "agent": "antigravity",
       "effort": "medium",
-      "input": 3435010,
-      "output": 44167,
+      "input": 3529964,
+      "output": 45031,
       "cache_read": 5342629,
       "cache_write": 0,
-      "total": 8821806
+      "total": 8917624
     },
     {
       "agent": "antigravity",
       "effort": "unknown",
-      "input": 653138,
-      "output": 87065,
-      "cache_read": 5090696,
+      "input": 750959,
+      "output": 95827,
+      "cache_read": 5933500,
       "cache_write": 0,
-      "total": 5830899
+      "total": 6780286
     },
     {
       "agent": "antigravity",
@@ -1651,11 +1681,11 @@
     {
       "agent": "claude",
       "effort": "high",
-      "input": 63742,
-      "output": 46151414,
-      "cache_read": 3769968305,
-      "cache_write": 223020236,
-      "total": 4039203697
+      "input": 63808,
+      "output": 46176399,
+      "cache_read": 3776718577,
+      "cache_write": 223248075,
+      "total": 4046206859
     },
     {
       "agent": "claude",
@@ -1696,11 +1726,11 @@
     {
       "agent": "codex",
       "effort": "high",
-      "input": 456233,
-      "output": 35695,
-      "cache_read": 11910037,
+      "input": 604430,
+      "output": 52982,
+      "cache_read": 16671728,
       "cache_write": 0,
-      "total": 12401965
+      "total": 17329140
     },
     {
       "agent": "codex",
@@ -3731,13 +3761,53 @@
     },
     {
       "date": "2026-12-28",
+      "agent": "antigravity",
+      "effort": "high",
+      "input": 403844,
+      "output": 63076,
+      "cache_read": 2983906,
+      "cache_write": 0,
+      "total": 3450826
+    },
+    {
+      "date": "2026-12-28",
+      "agent": "antigravity",
+      "effort": "medium",
+      "input": 94954,
+      "output": 864,
+      "cache_read": 0,
+      "cache_write": 0,
+      "total": 95818
+    },
+    {
+      "date": "2026-12-28",
+      "agent": "antigravity",
+      "effort": "unknown",
+      "input": 97821,
+      "output": 8762,
+      "cache_read": 842804,
+      "cache_write": 0,
+      "total": 949387
+    },
+    {
+      "date": "2026-12-28",
       "agent": "claude",
       "effort": "high",
-      "input": 1632,
-      "output": 1075717,
-      "cache_read": 65718491,
-      "cache_write": 5381945,
-      "total": 72177785
+      "input": 1698,
+      "output": 1100702,
+      "cache_read": 72468763,
+      "cache_write": 5609784,
+      "total": 79180947
+    },
+    {
+      "date": "2026-12-28",
+      "agent": "codex",
+      "effort": "high",
+      "input": 148197,
+      "output": 17287,
+      "cache_read": 4761691,
+      "cache_write": 0,
+      "total": 4927175
     },
     {
       "date": "2026-12-28",
@@ -3764,11 +3834,11 @@
     {
       "agent": "claude",
       "account": "personal",
-      "input": 34688,
-      "output": 29762744,
-      "cache_read": 3393648429,
-      "cache_write": 185455072,
-      "total": 3608900933
+      "input": 34754,
+      "output": 29787729,
+      "cache_read": 3400398701,
+      "cache_write": 185682911,
+      "total": 3615904095
     },
     {
       "agent": "claude",
@@ -3784,27 +3854,27 @@
     "agents": [
       {
         "agent": "antigravity",
-        "input": 83711572,
-        "output": 10241902,
-        "cache_read": 418255686,
+        "input": 84308191,
+        "output": 10314604,
+        "cache_read": 422082396,
         "cache_write": 0,
-        "total": 512209160
+        "total": 516705191
       },
       {
         "agent": "claude",
-        "input": 75534,
-        "output": 54432832,
-        "cache_read": 4852632867,
-        "cache_write": 295943347,
-        "total": 5203084580
+        "input": 75600,
+        "output": 54457817,
+        "cache_read": 4859383139,
+        "cache_write": 296171186,
+        "total": 5210087742
       },
       {
         "agent": "codex",
-        "input": 16162813,
-        "output": 2584126,
-        "cache_read": 783952018,
+        "input": 16311010,
+        "output": 2601413,
+        "cache_read": 788713709,
         "cache_write": 0,
-        "total": 802698957
+        "total": 807626132
       }
     ],
     "models": [
@@ -3842,11 +3912,11 @@
       },
       {
         "model": "claude-opus-5-6",
-        "input": 36500,
-        "output": 26678102,
-        "cache_read": 1485386583,
-        "cache_write": 141955787,
-        "total": 1654056972
+        "input": 36566,
+        "output": 26703087,
+        "cache_read": 1492136855,
+        "cache_write": 142183626,
+        "total": 1661060134
       },
       {
         "model": "claude-sonnet-5-5",
@@ -3866,19 +3936,19 @@
       },
       {
         "model": "gemini-4-carbon",
-        "input": 4811393,
-        "output": 285085,
+        "input": 4906347,
+        "output": 285949,
         "cache_read": 16453891,
         "cache_write": 0,
-        "total": 21550369
+        "total": 21646187
       },
       {
         "model": "gemini-4-hydrogen-tiered",
-        "input": 484816,
-        "output": 47340,
-        "cache_read": 2322013,
+        "input": 888660,
+        "output": 110416,
+        "cache_read": 5305919,
         "cache_write": 0,
-        "total": 2854169
+        "total": 6304995
       },
       {
         "model": "gemini-4-neon",
@@ -3906,19 +3976,27 @@
       },
       {
         "model": "gpt-6.3-astra",
-        "input": 8982777,
-        "output": 982385,
-        "cache_read": 274874258,
+        "input": 9130974,
+        "output": 999672,
+        "cache_read": 279635949,
         "cache_write": 0,
-        "total": 284839420
+        "total": 289766595
+      },
+      {
+        "model": "unknown",
+        "input": 97821,
+        "output": 8762,
+        "cache_read": 842804,
+        "cache_write": 0,
+        "total": 949387
       }
     ],
     "grand": {
-      "input": 99949919,
-      "output": 67258860,
-      "cache_read": 6054840571,
-      "cache_write": 295943347,
-      "total": 6517992697
+      "input": 100694801,
+      "output": 67373834,
+      "cache_read": 6070179244,
+      "cache_write": 296171186,
+      "total": 6534419065
     }
   }
 }
