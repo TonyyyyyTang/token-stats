@@ -1,5 +1,5 @@
 {
-  "lifetimeTokens": 5040819798,
+  "lifetimeTokens": 5063187844,
   "peakDailyTokens": 627042865,
   "dailyUsageBuckets": [
     {
@@ -604,7 +604,7 @@
     },
     {
       "startDate": "2026-12-29",
-      "tokens": 21904920
+      "tokens": 44272966
     }
   ]
 }
