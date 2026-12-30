@@ -1644,11 +1644,11 @@
       "date": "2026-12-30",
       "agent": "antigravity",
       "model": "checkpoint",
-      "input": 510879,
-      "output": 22861,
+      "input": 1009470,
+      "output": 34910,
       "cache_read": 502950,
       "cache_write": 0,
-      "total": 1036690
+      "total": 1547330
     },
     {
       "date": "2026-12-30",
@@ -1713,11 +1713,11 @@
     {
       "agent": "antigravity",
       "effort": "unknown",
-      "input": 1698892,
-      "output": 141168,
+      "input": 2197483,
+      "output": 153217,
       "cache_read": 10592125,
       "cache_write": 0,
-      "total": 12432185
+      "total": 12942825
     },
     {
       "agent": "antigravity",
@@ -3933,11 +3933,11 @@
       "date": "2026-12-30",
       "agent": "antigravity",
       "effort": "unknown",
-      "input": 510879,
-      "output": 22861,
+      "input": 1009470,
+      "output": 34910,
       "cache_read": 502950,
       "cache_write": 0,
-      "total": 1036690
+      "total": 1547330
     },
     {
       "date": "2026-12-30",
@@ -4014,11 +4014,11 @@
     "agents": [
       {
         "agent": "antigravity",
-        "input": 90497845,
-        "output": 10839475,
+        "input": 90996436,
+        "output": 10851524,
         "cache_read": 461627415,
         "cache_write": 0,
-        "total": 562964735
+        "total": 563475375
       },
       {
         "agent": "claude",
@@ -4040,11 +4040,11 @@
     "models": [
       {
         "model": "checkpoint",
-        "input": 1164017,
-        "output": 109926,
+        "input": 1662608,
+        "output": 121975,
         "cache_read": 5593646,
         "cache_write": 0,
-        "total": 6867589
+        "total": 7378229
       },
       {
         "model": "claude-fable-5-2",
@@ -4152,11 +4152,11 @@
       }
     ],
     "grand": {
-      "input": 105625589,
-      "output": 74233215,
+      "input": 106124180,
+      "output": 74245264,
       "cache_read": 6552706289,
       "cache_write": 327751452,
-      "total": 7060316545
+      "total": 7060827185
     }
   }
 }
