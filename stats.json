@@ -1774,11 +1774,11 @@
       "date": "2027-01-01",
       "agent": "codex",
       "model": "gpt-6.3-astra",
-      "input": 327163,
-      "output": 10420,
-      "cache_read": 2971014,
+      "input": 330381,
+      "output": 10592,
+      "cache_read": 3148806,
       "cache_write": 0,
-      "total": 3308597
+      "total": 3489779
     }
   ],
   "effort_totals": [
@@ -1866,11 +1866,11 @@
     {
       "agent": "codex",
       "effort": "high",
-      "input": 3099136,
-      "output": 282650,
-      "cache_read": 109407144,
+      "input": 3102354,
+      "output": 282822,
+      "cache_read": 109584936,
       "cache_write": 0,
-      "total": 112788930
+      "total": 112970112
     },
     {
       "agent": "codex",
@@ -4203,11 +4203,11 @@
       "date": "2027-01-01",
       "agent": "codex",
       "effort": "high",
-      "input": 327163,
-      "output": 10420,
-      "cache_read": 2971014,
+      "input": 330381,
+      "output": 10592,
+      "cache_read": 3148806,
       "cache_write": 0,
-      "total": 3308597
+      "total": 3489779
     }
   ],
   "account_totals": [
@@ -4250,11 +4250,11 @@
       },
       {
         "agent": "codex",
-        "input": 16760749,
-        "output": 2562391,
-        "cache_read": 810366838,
+        "input": 16763967,
+        "output": 2562563,
+        "cache_read": 810544630,
         "cache_write": 0,
-        "total": 829689978
+        "total": 829871160
       }
     ],
     "models": [
@@ -4356,11 +4356,11 @@
       },
       {
         "model": "gpt-6.3-astra",
-        "input": 9573296,
-        "output": 960348,
-        "cache_read": 301132421,
+        "input": 9576514,
+        "output": 960520,
+        "cache_read": 301310213,
         "cache_write": 0,
-        "total": 311666065
+        "total": 311847247
       },
       {
         "model": "unknown",
@@ -4372,11 +4372,11 @@
       }
     ],
     "grand": {
-      "input": 109331393,
-      "output": 78882941,
-      "cache_read": 7029306157,
+      "input": 109334611,
+      "output": 78883113,
+      "cache_read": 7029483949,
       "cache_write": 352718171,
-      "total": 7570238662
+      "total": 7570419844
     }
   }
 }
