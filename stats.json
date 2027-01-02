@@ -1733,12 +1733,22 @@
     {
       "date": "2027-01-02",
       "agent": "codex",
-      "model": "gpt-6.3-astra",
-      "input": 367530,
-      "output": 1276,
-      "cache_read": 1013407,
+      "model": "codex-auto-review",
+      "input": 51051,
+      "output": 125,
+      "cache_read": 0,
       "cache_write": 0,
-      "total": 1382213
+      "total": 51176
+    },
+    {
+      "date": "2027-01-02",
+      "agent": "codex",
+      "model": "gpt-6.3-astra",
+      "input": 580507,
+      "output": 4035,
+      "cache_read": 4262106,
+      "cache_write": 0,
+      "total": 4846648
     }
   ],
   "effort_totals": [
@@ -1826,20 +1836,20 @@
     {
       "agent": "codex",
       "effort": "high",
-      "input": 3282026,
-      "output": 267607,
-      "cache_read": 105913543,
+      "input": 3495003,
+      "output": 270366,
+      "cache_read": 109162242,
       "cache_write": 0,
-      "total": 109463176
+      "total": 112927611
     },
     {
       "agent": "codex",
       "effort": "low",
-      "input": 189162,
-      "output": 829,
+      "input": 240213,
+      "output": 954,
       "cache_read": 371558,
       "cache_write": 0,
-      "total": 561549
+      "total": 612725
     },
     {
       "agent": "codex",
@@ -4134,11 +4144,21 @@
       "date": "2027-01-02",
       "agent": "codex",
       "effort": "high",
-      "input": 367530,
-      "output": 1276,
-      "cache_read": 1013407,
+      "input": 580507,
+      "output": 4035,
+      "cache_read": 4262106,
       "cache_write": 0,
-      "total": 1382213
+      "total": 4846648
+    },
+    {
+      "date": "2027-01-02",
+      "agent": "codex",
+      "effort": "low",
+      "input": 51051,
+      "output": 125,
+      "cache_read": 0,
+      "cache_write": 0,
+      "total": 51176
     }
   ],
   "account_totals": [
@@ -4181,11 +4201,11 @@
       },
       {
         "agent": "codex",
-        "input": 10132219,
-        "output": 962541,
-        "cache_read": 302480277,
+        "input": 10396247,
+        "output": 965425,
+        "cache_read": 305728976,
         "cache_write": 0,
-        "total": 313575037
+        "total": 317090648
       }
     ],
     "models": [
@@ -4239,11 +4259,11 @@
       },
       {
         "model": "codex-auto-review",
-        "input": 188175,
-        "output": 745,
+        "input": 239226,
+        "output": 870,
         "cache_read": 156657,
         "cache_write": 0,
-        "total": 345577
+        "total": 396753
       },
       {
         "model": "gemini-4-carbon",
@@ -4271,11 +4291,11 @@
       },
       {
         "model": "gpt-6.3-astra",
-        "input": 9944044,
-        "output": 961796,
-        "cache_read": 302323620,
+        "input": 10157021,
+        "output": 964555,
+        "cache_read": 305572319,
         "cache_write": 0,
-        "total": 313229460
+        "total": 316693895
       },
       {
         "model": "unknown",
@@ -4287,11 +4307,11 @@
       }
     ],
     "grand": {
-      "input": 102704589,
-      "output": 79733749,
-      "cache_read": 6689451307,
+      "input": 102968617,
+      "output": 79736633,
+      "cache_read": 6692700006,
       "cache_write": 362075823,
-      "total": 7233965468
+      "total": 7237481079
     }
   }
 }
